@@ -1,0 +1,26 @@
+# edr-import
+
+Weekly job that downloads ЄДР open data (ФОП / ТОВ and their activities) and loads it into Postgres.
+The API searches this data by ПІБ or ЄДРПОУ for the web app.
+
+ПІБ and other ЄДР fields are personal data: never log them and never send them to third-party services.
+
+Not implemented yet: `main()` is a stub.
+
+## Setup
+
+Python 3.14 is pinned in `.python-version`; uv downloads it if needed.
+
+```sh
+uv sync                 # create .venv with runtime and dev dependencies
+uv run edr-import       # run the import
+```
+
+## Checks
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+uv run pyright          # strict mode
+uv run pytest
+```
