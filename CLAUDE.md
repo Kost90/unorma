@@ -43,6 +43,7 @@ scripts/               Python
 fixtures/              Shared JSON fixtures (e.g. ПІБ normalization cases) used by Python and TS tests
 evals/                 Evals for the AI features (code suggestions, agent answers)
 infra/                 Terraform
+.github/workflows/     CI (GitHub Actions): ci.yml
 ```
 
 ## Stack and tooling
@@ -80,10 +81,20 @@ infra/                 Terraform
   uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode (all
   configured in `pyproject.toml`). Each Python project (`scripts/*`, `services/*`) is its own uv project
   with its own `uv.lock` and `.venv`; there is no root uv workspace.
-- **Git hooks and CI (planned, not set up yet)**: a lefthook pre-commit hook will run `biome check` and
+- **CI**: GitHub Actions, `.github/workflows/ci.yml`, runs on every PR and on push to `main`.
+  Job `TypeScript`: `pnpm install --frozen-lockfile`, then `pnpm lint`, `typecheck`, `test`, `build`.
+  Job `Python (<project>)`: only when `scripts/`, `services/`, `fixtures/` or `ci.yml` change; one
+  matrix entry per folder with a `pyproject.toml` (found automatically): `uv sync --locked`,
+  `ruff check`, `ruff format --check`, `pyright`, `pytest`. A new Python project must ship with at
+  least one test (a smoke test is enough): `pytest` exits with code 5 when it collects none. uv is
+  pinned in the workflow (`setup-uv` `version`); bump it there together with the local uv.
+  Job `CI OK` is the single gate: a skipped Python job counts as success, a failed or cancelled job
+  fails it. In the GitHub branch protection (or ruleset) for `main` and `develop`, `CI OK` must be
+  set as the required status check; that is a manual setting outside the repo.
+  Third-party actions are pinned to a commit SHA.
+- **Git hooks (planned, not set up yet)**: a lefthook pre-commit hook will run `biome check` and
   the `typecheck` script of the TS packages you changed (never `tsc <files>`, which ignores
-  `tsconfig.json`), and ruff + pyright on changed Python. GitHub Actions will run the same checks on
-  every PR. Never bypass the hooks (`--no-verify`).
+  `tsconfig.json`), and ruff + pyright on changed Python. Never bypass the hooks (`--no-verify`).
 - **Infra**: Terraform in `infra/`. AWS region: `eu-central-1` (Frankfurt).
 
 ### Commands

@@ -70,6 +70,7 @@ scripts/               Python
 fixtures/              Shared JSON fixtures for Python and TS tests              planned
 evals/                 Evals for the AI features                                 planned
 infra/                 Terraform                                                 planned
+.github/workflows/     CI (GitHub Actions): ci.yml                               set up
 ```
 
 TypeScript packages are pnpm workspaces (`apps/*`, `packages/*`). Internal packages have no build step:
