@@ -161,4 +161,6 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
 ## Git
 
 - `main` is the release branch and `develop` is the working branch. Feature branches start from `develop`.
-- Claude commits only when asked.
+- **Claude never commits and never pushes** (no `git commit`, `git push`, no PR creation), even when a task
+  looks finished. The owner always does it. Claude may stage nothing and only suggests a commit message
+  when asked.
