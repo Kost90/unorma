@@ -8,8 +8,8 @@
     "pnpm": ">=12"
   },
   "scripts": {
-    "dev-api":"pnpm --filter @unorma/api dev",
-    "dev-web":"pnpm --filter @unorma/web dev",
+    "dev-api": "pnpm --filter @unorma/api dev",
+    "dev-web": "pnpm --filter @unorma/web dev",
     "lint": "biome check . && pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",

@@ -76,7 +76,10 @@ infra/                 Terraform
   `--enable-source-maps`.
 - **Web (`apps/web`)**: Next.js 16 (App Router, Turbopack). `transpilePackages` compiles `@unorma/shared`.
   `next-env.d.ts` is generated (`next typegen`), so the `typecheck` script runs `next typegen && tsc`.
-- **Python**: uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode.
+- **Python 3.14**, pinned per project in `.python-version` (`requires-python = ">=3.14,<3.15"`).
+  uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode (all
+  configured in `pyproject.toml`). Each Python project (`scripts/*`, `services/*`) is its own uv project
+  with its own `uv.lock` and `.venv`; there is no root uv workspace.
 - **Git hooks and CI (planned, not set up yet)**: a lefthook pre-commit hook will run `biome check` and
   the `typecheck` script of the TS packages you changed (never `tsc <files>`, which ignores
   `tsconfig.json`), and ruff + pyright on changed Python. GitHub Actions will run the same checks on
@@ -99,7 +102,8 @@ pnpm build             # `build` in every package that has one
 pnpm --filter @unorma/api dev     # local API on http://localhost:8787 (tsx watch)
 pnpm --filter @unorma/api build   # Lambda bundle in apps/api/dist/, prints sizes, enforces the budget
 pnpm --filter @unorma/web dev     # Next.js on http://localhost:3000
-uv run ruff check . && uv run pyright   # planned, inside a Python service or script
+# Python: run inside any Python project folder
+uv sync && uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
 ```
 
 ## How Claude works in this repo (most important)
