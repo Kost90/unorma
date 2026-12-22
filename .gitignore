@@ -10,11 +10,13 @@ coverage/
 .env
 .env.*
 !.env.example
+.envrc
 
 # Python
 .venv/
 __pycache__/
 .ruff_cache/
+*.egg-info/
 
 # Next.js (generated)
 next-env.d.ts
@@ -23,8 +25,16 @@ next-env.d.ts
 .terraform/
 *.tfstate
 *.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
 *.tfvars
-crash.log
+*.tfvars.json
+.terraformrc
+terraform.rc
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 
 # Python tests
 .pytest_cache/
