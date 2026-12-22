@@ -1,0 +1,35 @@
+# Node
+node_modules/
+dist/
+.next/
+.turbo/
+*.tsbuildinfo
+coverage/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+.ruff_cache/
+
+# Next.js (generated)
+next-env.d.ts
+
+# Terraform (keep .terraform.lock.hcl committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# Python tests
+.pytest_cache/
+
+# Misc
+*.log
+.DS_Store
+.claude/settings.local.json

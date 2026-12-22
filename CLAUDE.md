@@ -1,0 +1,146 @@
+# Unorma
+
+Unorma checks whether a Ukrainian business (ФОП / ТОВ) stays "у нормі" after the switch from
+КВЕД-2010 (ДК 009:2010) to **NACE 2.1-UA** on 1 January 2027 (Держстат order No. 191 of 28.10.2025).
+The product UI is in Ukrainian. Copy and page sections follow the design in `Unorma — лендинг.html`.
+
+## MVP scope
+
+- Map old КВЕД-2010 codes to NACE 2.1-UA. When one old code splits into several new ones, show how many
+  there are and let the user pick the ones that fit.
+- Check whether the user can stay on the single tax (єдиний податок, groups 1–3) with the chosen new codes
+  (Податковий кодекс України).
+- When no new code is found for an old one, ask the AI to suggest codes. Answers are grounded in a RAG index
+  of legal texts with links to the articles.
+- Find a ФОП / ТОВ in the ЄДР by ПІБ or ЄДРПОУ and pull in their activities. ЄДР open data is loaded into
+  Postgres and refreshed weekly.
+- The КВЕД-2010 → NACE 2.1-UA correspondence table lives in Postgres and is also exported as static JSON,
+  so the web app can read it without calling the database.
+- A LangGraph agent watches for changes in the law and keeps the RAG index up to date.
+- Report with a status for each code, a 3-stage action plan, a lead form (lawyer help), and a subscription
+  (Telegram / email).
+- **Out of scope for the MVP:** everything marked "Скоро" on the landing page (licences, military records,
+  renewal reminders, construction checks, multi-client view for accountants).
+
+## Repository layout
+
+```text
+apps/
+  api/                 AWS Lambda handlers (TypeScript, Node.js)
+  web/                 Next.js: landing page and checker UI
+  mcp/                 MCP server (TypeScript)
+packages/
+  shared/              Zod schemas, shared types and constants for every TS app
+    schemas/  types/  constants/
+  rules/               Deterministic check engine: code mapping, single-tax eligibility. Pure functions
+  db/                  Postgres schema, migrations, client
+services/              Python
+  agent/               LangGraph agent that watches for changes in the law
+  rag/                 RAG over legal texts, with links to articles
+scripts/               Python
+  edr-import/          Loads ЄДР open data into Postgres (weekly)
+  kved-table-parser/   Parses the Держстат correspondence table into Postgres and static JSON
+fixtures/              Shared JSON fixtures (e.g. ПІБ normalization cases) used by Python and TS tests
+evals/                 Evals for the AI features (code suggestions, agent answers)
+infra/                 Terraform
+```
+
+## Stack and tooling
+
+- **Node.js ≥ 24**. `.nvmrc` holds `24` (nvm/fnm do not accept ranges); the lower bound is enforced by
+  `engines.node: ">=24"` in the root `package.json` together with `engineStrict: true` in `pnpm-workspace.yaml`.
+  pnpm 12 is pinned via `packageManager`. pnpm settings go in `pnpm-workspace.yaml`; since pnpm 11 `.npmrc` is read only for auth and registry.
+- **pnpm workspaces**: the root `pnpm-workspace.yaml` lists `apps/*` and `packages/*`.
+- **TypeScript 7** (installed at the root). Every TS package has a `tsconfig.json` that extends the root
+  `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, etc.). Do not
+  weaken those options in a package. `tsc` only type-checks (`noEmit`, `moduleResolution: "Bundler"`);
+  bundlers emit JS (esbuild for Lambda and MCP, Next.js for web).
+- Global types are opt-in: the base sets `types: []`, and a package adds `"types": ["node"]` only if it
+  needs Node. `packages/rules` and `packages/shared` have no Node types on purpose.
+- **Biome 2** for lint and formatting (root `biome.json`; 2 spaces, double quotes, semicolons, width 100).
+  No ESLint, no Prettier. Markdown is excluded from Biome. Do not disable rules inline with
+  `biome-ignore` unless the owner agrees.
+- **Python**: uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode.
+- **Git hooks and CI (planned, not set up yet)**: a lefthook pre-commit hook will run `biome check` and
+  the `typecheck` script of the TS packages you changed (never `tsc <files>`, which ignores
+  `tsconfig.json`), and ruff + pyright on changed Python. GitHub Actions will run the same checks on
+  every PR. Never bypass the hooks (`--no-verify`).
+- **Infra**: Terraform in `infra/`.
+
+### Commands
+
+Root `lint`, `typecheck`, `test` and `build` run the script with the same name in every package
+(`pnpm -r --if-present`), so each new package must define the ones it supports. Keep this list in sync
+with `package.json`; entries marked "planned" do not exist yet.
+
+```sh
+pnpm install
+pnpm lint              # biome check . on the whole repo + `lint` in every package
+pnpm format            # biome check --write . (format, sort imports, safe fixes) for the whole repo
+pnpm typecheck         # `typecheck` (tsc) in every package
+pnpm test              # `test` in every package that has one
+pnpm build             # `build` in every package that has one
+pnpm --filter <app> dev # planned
+uv run ruff check . && uv run pyright   # planned, inside a Python service or script
+```
+
+## How Claude works in this repo (most important)
+
+The owner writes about 60% of the code: **all of the business logic**. Claude does not write business
+logic unless the current request explicitly asks for it.
+
+**Business logic** includes: `packages/rules`; code mapping and the selection flow; single-tax rules;
+ПІБ normalization; ЄДР search and ranking; the rules for parsing the Держстат table; prompts and the agent
+graph / RAG retrieval logic. If you are not sure whether something counts, ask.
+
+**Claude's job:**
+
+- Boilerplate, configs, scaffolding, wiring between modules, infra, CI, test scaffolds, and anything the
+  owner explicitly asks for.
+- **Implementation plans** for features: steps, files to touch, interfaces and Zod schemas. Mark clearly
+  which parts the owner writes and which parts Claude writes.
+- **Code review**, on request or after a change. Claude may launch the `code-reviewer` subagent
+  (`.claude/agents/code-reviewer.md`). Reviews cover correctness and the rules below.
+
+When scaffolding needs a piece of business logic, leave a typed stub and describe it in the plan:
+
+```ts
+export function mapKvedCode(code: KvedCode): NaceMapping {
+  // TODO(owner): resolve old code to NACE 2.1-UA candidates; split codes return several
+  throw new Error("Not implemented");
+}
+```
+
+## Code rules
+
+- **No `any`**, explicit or implicit. Use `unknown` and narrow it, or parse it with Zod. No `@ts-ignore`;
+  `@ts-expect-error` only with a comment saying why. Do not silence type errors with `as` casts.
+- **Constants**
+  - used by more than one app or package → `packages/shared/constants/`
+  - used by several files inside one app (one Lambda, or web) → a separate `constants.ts` in that app
+  - used by one file only → keep it in that file
+- **Types and interfaces** follow the same rule: `packages/shared/types/` → a `types.ts` in the app →
+  local. Zod schemas live in `packages/shared/schemas/`; derive their types with `z.infer` next to the
+  schema instead of writing them twice.
+- Internal packages (`packages/*`) have **no `src/` folder**. Apps import their TypeScript sources
+  directly through the workspace, with no separate build step. Every package is `"type": "module"`.
+  A package's public API is its `exports` map in `package.json` (`".": "./index.ts"`; add subpaths such
+  as `"./schemas"` when those folders appear); do not import internal files around it. A consumer adds
+  the dependency as `"@unorma/<name>": "workspace:*"`.
+- `erasableSyntaxOnly` is on: no enums (use `as const` objects), no namespaces, no constructor parameter
+  properties, so esbuild and Node type stripping can run the code as is.
+- **Environment variables**: read `process.env` only in a single `config.ts` per app or package. It parses
+  the env with a Zod schema at startup, fails fast on invalid values, and exports a typed `config` object.
+  In Next.js keep server-only variables and `NEXT_PUBLIC_` variables in separate schemas. Python uses the
+  same pattern: one `config.py` built on pydantic-settings.
+- Biome enforces part of this: `noExplicitAny`, `noNonNullAssertion` (no `!`), `noProcessEnv` (off only
+  in `**/config.ts`), `useImportType`, `useNodejsImportProtocol`, no unused variables or imports.
+- Validate with Zod at every external boundary: API requests, AI responses, ЄДР rows, parser output.
+- `packages/rules` stays pure and deterministic: no I/O, no network, no AI calls.
+- ПІБ and other ЄДР data are personal data. Do not log them and do not send them to third-party services.
+- The generated КВЕД JSON is never edited by hand. Change the parser and re-run it.
+
+## Git
+
+- `main` is the release branch and `develop` is the working branch. Feature branches start from `develop`.
+- Claude commits only when asked.
