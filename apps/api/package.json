@@ -4,7 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "tsx watch dev.ts",
+    "build": "node build.ts",
     "lint": "biome check .",
     "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@hono/aws-lambda": "^1.0.3",
+    "@hono/standard-validator": "^0.4.3",
+    "@unorma/shared": "workspace:*",
+    "hono": "^5.0.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@standard-schema/spec": "^1.1.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16"
   }
 }
