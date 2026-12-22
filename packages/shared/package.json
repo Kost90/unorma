@@ -3,11 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./schemas": "./schemas/index.ts",
+    "./constants": "./constants/index.ts"
   },
   "scripts": {
     "lint": "biome check .",
     "typecheck": "tsc"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

@@ -60,6 +60,22 @@ infra/                 Terraform
 - **Biome 2** for lint and formatting (root `biome.json`; 2 spaces, double quotes, semicolons, width 100).
   No ESLint, no Prettier. Markdown is excluded from Biome. Do not disable rules inline with
   `biome-ignore` unless the owner agrees.
+  Line endings are LF everywhere: `.gitattributes` sets `eol=lf`, because Biome rejects CRLF.
+- **Zod**: always `import * as z from "zod/mini"`, never classic `zod`. The mini API is functional
+  (`z.string().check(z.regex(...))`, `z.optional(...)`), so esbuild tree-shakes it, and the Lambda bundle
+  stays small.
+- **API (`apps/api`)**: one Hono app (`hono/tiny`), deployed as **one Lambda** (handler `handler.handler`,
+  adapter `@hono/aws-lambda`; in Hono 5 it is no longer `hono/aws-lambda`). Request bodies are
+  validated with `validateJson(<schema from @unorma/shared>)`, and errors use the shared `ApiError`
+  envelope. `build.ts` bundles with esbuild (minified ESM, `@aws-sdk/*` external, code splitting, a
+  `createRequire` banner for CommonJS deps) and
+  **fails when the code loaded at cold start (entry + statically imported chunks) exceeds
+  `MAX_ENTRY_BYTES`**. Load heavy route dependencies (Postgres
+  client, AI SDK) with `await import()` inside the handler, so they go into their own chunk and stay out of
+  the cold start. Lambda settings for Terraform: runtime `nodejs24.x`, `arm64`, at least 512 MB, no
+  `--enable-source-maps`.
+- **Web (`apps/web`)**: Next.js 16 (App Router, Turbopack). `transpilePackages` compiles `@unorma/shared`.
+  `next-env.d.ts` is generated (`next typegen`), so the `typecheck` script runs `next typegen && tsc`.
 - **Python**: uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode.
 - **Git hooks and CI (planned, not set up yet)**: a lefthook pre-commit hook will run `biome check` and
   the `typecheck` script of the TS packages you changed (never `tsc <files>`, which ignores
@@ -80,7 +96,9 @@ pnpm format            # biome check --write . (format, sort imports, safe fixes
 pnpm typecheck         # `typecheck` (tsc) in every package
 pnpm test              # `test` in every package that has one
 pnpm build             # `build` in every package that has one
-pnpm --filter <app> dev # planned
+pnpm --filter @unorma/api dev     # local API on http://localhost:8787 (tsx watch)
+pnpm --filter @unorma/api build   # Lambda bundle in apps/api/dist/, prints sizes, enforces the budget
+pnpm --filter @unorma/web dev     # Next.js on http://localhost:3000
 uv run ruff check . && uv run pyright   # planned, inside a Python service or script
 ```
 

@@ -33,3 +33,5 @@ crash.log
 *.log
 .DS_Store
 .claude/settings.local.json
+
+apps/web/AGENTS.md
