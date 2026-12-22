@@ -60,12 +60,31 @@ infra/                 Terraform
 - **Biome 2** for lint and formatting (root `biome.json`; 2 spaces, double quotes, semicolons, width 100).
   No ESLint, no Prettier. Markdown is excluded from Biome. Do not disable rules inline with
   `biome-ignore` unless the owner agrees.
-- **Python**: uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode.
+  Line endings are LF everywhere: `.gitattributes` sets `eol=lf`, because Biome rejects CRLF.
+- **Zod**: always `import * as z from "zod/mini"`, never classic `zod`. The mini API is functional
+  (`z.string().check(z.regex(...))`, `z.optional(...)`), so esbuild tree-shakes it, and the Lambda bundle
+  stays small.
+- **API (`apps/api`)**: one Hono app (`hono/tiny`), deployed as **one Lambda** (handler `handler.handler`,
+  adapter `@hono/aws-lambda`; in Hono 5 it is no longer `hono/aws-lambda`). Request bodies are
+  validated with `validateJson(<schema from @unorma/shared>)`, and errors use the shared `ApiError`
+  envelope. `build.ts` bundles with esbuild (minified ESM, `@aws-sdk/*` external, code splitting, a
+  `createRequire` banner for CommonJS deps) and
+  **fails when the code loaded at cold start (entry + statically imported chunks) exceeds
+  `MAX_ENTRY_BYTES`**. Load heavy route dependencies (Postgres
+  client, AI SDK) with `await import()` inside the handler, so they go into their own chunk and stay out of
+  the cold start. Lambda settings for Terraform: runtime `nodejs24.x`, `arm64`, at least 512 MB, no
+  `--enable-source-maps`.
+- **Web (`apps/web`)**: Next.js 16 (App Router, Turbopack). `transpilePackages` compiles `@unorma/shared`.
+  `next-env.d.ts` is generated (`next typegen`), so the `typecheck` script runs `next typegen && tsc`.
+- **Python 3.14**, pinned per project in `.python-version` (`requires-python = ">=3.14,<3.15"`).
+  uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode (all
+  configured in `pyproject.toml`). Each Python project (`scripts/*`, `services/*`) is its own uv project
+  with its own `uv.lock` and `.venv`; there is no root uv workspace.
 - **Git hooks and CI (planned, not set up yet)**: a lefthook pre-commit hook will run `biome check` and
   the `typecheck` script of the TS packages you changed (never `tsc <files>`, which ignores
   `tsconfig.json`), and ruff + pyright on changed Python. GitHub Actions will run the same checks on
   every PR. Never bypass the hooks (`--no-verify`).
-- **Infra**: Terraform in `infra/`.
+- **Infra**: Terraform in `infra/`. AWS region: `eu-central-1` (Frankfurt).
 
 ### Commands
 
@@ -80,8 +99,11 @@ pnpm format            # biome check --write . (format, sort imports, safe fixes
 pnpm typecheck         # `typecheck` (tsc) in every package
 pnpm test              # `test` in every package that has one
 pnpm build             # `build` in every package that has one
-pnpm --filter <app> dev # planned
-uv run ruff check . && uv run pyright   # planned, inside a Python service or script
+pnpm dev-api           # local API on http://localhost:8787 (tsx watch, loads the root .env if present)
+pnpm dev-web           # Next.js on http://localhost:3000
+pnpm --filter @unorma/api build   # Lambda bundle in apps/api/dist/, prints sizes, enforces the budget
+# Python: run inside any Python project folder
+uv sync && uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
 ```
 
 ## How Claude works in this repo (most important)
@@ -133,6 +155,9 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
   the env with a Zod schema at startup, fails fast on invalid values, and exports a typed `config` object.
   In Next.js keep server-only variables and `NEXT_PUBLIC_` variables in separate schemas. Python uses the
   same pattern: one `config.py` built on pydantic-settings.
+  Every variable a config reads is listed by name, without a value, in the root `.env.example`. Locally
+  the API loads the root `.env` (`--env-file-if-exists=../../.env` in its `dev` script); Next.js reads only
+  `apps/web/.env*`.
 - Biome enforces part of this: `noExplicitAny`, `noNonNullAssertion` (no `!`), `noProcessEnv` (off only
   in `**/config.ts`), `useImportType`, `useNodejsImportProtocol`, no unused variables or imports.
 - Validate with Zod at every external boundary: API requests, AI responses, ЄДР rows, parser output.
@@ -143,4 +168,6 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
 ## Git
 
 - `main` is the release branch and `develop` is the working branch. Feature branches start from `develop`.
-- Claude commits only when asked.
+- **Claude never commits and never pushes** (no `git commit`, `git push`, no PR creation), even when a task
+  looks finished. The owner always does it. Claude may stage nothing and only suggests a commit message
+  when asked.
