@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# PR runs share a group per PR, so a new push cancels the stale run. Every push to main gets its
+# own group (keyed by commit), so no run on main is cancelled or replaced while it waits.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # No `version`: pnpm is taken from `packageManager` in package.json.
+      # Must run before setup-node, which needs pnpm for `cache: pnpm`.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      python: ${{ steps.filter.outputs.python }}
+      projects: ${{ steps.projects.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            python:
+              - "scripts/**"
+              - "services/**"
+              - "fixtures/**"
+              - ".github/workflows/ci.yml"
+
+      # Every uv project (a folder with pyproject.toml) under scripts/ and services/, as a JSON array.
+      - name: Find Python projects
+        id: projects
+        run: |
+          shopt -s nullglob
+          projects=$(
+            for f in scripts/*/pyproject.toml services/*/pyproject.toml; do dirname "$f"; done \
+              | jq -Rcs 'split("\n") | map(select(length > 0))'
+          )
+          echo "Python projects: $projects"
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+
+  python:
+    name: Python (${{ matrix.project }})
+    needs: changes
+    if: needs.changes.outputs.python == 'true' && needs.changes.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.changes.outputs.projects) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # uv installs the Python version from the project's .python-version during `uv sync`.
+      # uv itself is pinned so a new uv release cannot break `--locked`; bump it on purpose.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+          cache-dependency-glob: ${{ matrix.project }}/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Pyright
+        run: uv run pyright
+
+      - name: Pytest
+        run: uv run pytest
+
+  # Single gate for branch protection: a skipped Python job counts as success,
+  # a failed or cancelled job (including `changes`) fails the gate.
+  ci-ok:
+    name: CI OK
+    needs: [typescript, changes, python]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check job results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "Some CI jobs failed or were cancelled."
+          exit 1
