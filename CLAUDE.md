@@ -84,7 +84,7 @@ infra/                 Terraform
   the `typecheck` script of the TS packages you changed (never `tsc <files>`, which ignores
   `tsconfig.json`), and ruff + pyright on changed Python. GitHub Actions will run the same checks on
   every PR. Never bypass the hooks (`--no-verify`).
-- **Infra**: Terraform in `infra/`.
+- **Infra**: Terraform in `infra/`. AWS region: `eu-central-1` (Frankfurt).
 
 ### Commands
 
@@ -99,9 +99,9 @@ pnpm format            # biome check --write . (format, sort imports, safe fixes
 pnpm typecheck         # `typecheck` (tsc) in every package
 pnpm test              # `test` in every package that has one
 pnpm build             # `build` in every package that has one
-pnpm --filter @unorma/api dev     # local API on http://localhost:8787 (tsx watch)
+pnpm dev-api           # local API on http://localhost:8787 (tsx watch, loads the root .env if present)
+pnpm dev-web           # Next.js on http://localhost:3000
 pnpm --filter @unorma/api build   # Lambda bundle in apps/api/dist/, prints sizes, enforces the budget
-pnpm --filter @unorma/web dev     # Next.js on http://localhost:3000
 # Python: run inside any Python project folder
 uv sync && uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
 ```
@@ -155,6 +155,9 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
   the env with a Zod schema at startup, fails fast on invalid values, and exports a typed `config` object.
   In Next.js keep server-only variables and `NEXT_PUBLIC_` variables in separate schemas. Python uses the
   same pattern: one `config.py` built on pydantic-settings.
+  Every variable a config reads is listed by name, without a value, in the root `.env.example`. Locally
+  the API loads the root `.env` (`--env-file-if-exists=../../.env` in its `dev` script); Next.js reads only
+  `apps/web/.env*`.
 - Biome enforces part of this: `noExplicitAny`, `noNonNullAssertion` (no `!`), `noProcessEnv` (off only
   in `**/config.ts`), `useImportType`, `useNodejsImportProtocol`, no unused variables or imports.
 - Validate with Zod at every external boundary: API requests, AI responses, ЄДР rows, parser output.
