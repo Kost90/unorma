@@ -59,6 +59,7 @@ jobs:
       pull-requests: read
     outputs:
       python: ${{ steps.filter.outputs.python }}
+      terraform: ${{ steps.filter.outputs.terraform }}
       projects: ${{ steps.projects.outputs.projects }}
     steps:
       - uses: actions/checkout@v7
@@ -73,6 +74,9 @@ jobs:
               - "scripts/**"
               - "services/**"
               - "fixtures/**"
+              - ".github/workflows/ci.yml"
+            terraform:
+              - "infra/**"
               - ".github/workflows/ci.yml"
 
       # Every uv project (a folder with pyproject.toml) under scripts/ and services/, as a JSON array.
@@ -128,11 +132,55 @@ jobs:
       - name: Pytest
         run: uv run pytest
 
-  # Single gate for branch protection: a skipped Python job counts as success,
+  # Static checks only: no AWS credentials, no secrets, no state. Do not add `terraform plan` here:
+  # it needs both, and its output (secrets included) would land in the logs.
+  terraform:
+    name: Terraform
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECKPOINT_DISABLE: 1
+      TF_IN_AUTOMATION: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Terraform is pinned so a new release cannot break the checks; bump it on purpose.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Format
+        run: terraform fmt -check -diff -recursive infra
+
+      # Every stack (a folder with .tf files) under infra/. The plugin cache lets the stacks share
+      # one download of the provider.
+      - name: Validate
+        if: ${{ !cancelled() }}
+        run: |
+          export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/terraform-plugins"
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          shopt -s nullglob
+          failed=0
+          for stack in infra/*/; do
+            files=("$stack"*.tf)
+            [ ${#files[@]} -gt 0 ] || continue
+            echo "== $stack"
+            terraform -chdir="$stack" init -backend=false -lockfile=readonly -input=false -no-color \
+              && terraform -chdir="$stack" validate -no-color \
+              || failed=1
+          done
+          exit "$failed"
+
+  # Single gate for branch protection: a skipped Python or Terraform job counts as success,
   # a failed or cancelled job (including `changes`) fails the gate.
   ci-ok:
     name: CI OK
-    needs: [typescript, changes, python]
+    needs: [typescript, changes, python, terraform]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
