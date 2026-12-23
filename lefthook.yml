@@ -1,0 +1,57 @@
+# Git hooks, installed by `pnpm install` (the root `prepare` script).
+# The checks only report: they never change files. Fix formatting with `pnpm format`,
+# `uv run ruff format .` or `terraform fmt`. Tests, builds and `terraform validate` run in CI.
+# Staged files decide which jobs run, but tsc, ruff and pyright read the whole working tree.
+#
+# `pnpm_config_verify_deps_before_run: error`: by default pnpm runs `pnpm install` by itself when
+# package.json and the lockfile differ, which would change files in the middle of a commit.
+glob_matcher: doublestar
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: biome
+      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc,css}"
+      run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      env:
+        pnpm_config_verify_deps_before_run: error
+
+    # The changed packages plus everything that depends on them: apps import the sources of
+    # packages/* directly. The root package is excluded, its script would check every package.
+    - name: typecheck
+      glob:
+        - "{apps,packages}/**/*.{ts,tsx,mts,cts}"
+        - "{apps,packages}/*/{package,tsconfig}.json"
+      run: pnpm --filter "...[HEAD]" --filter "!unorma" --if-present typecheck
+      env:
+        pnpm_config_verify_deps_before_run: error
+
+    - name: typecheck-all
+      glob:
+        - "tsconfig.base.json"
+        - "pnpm-lock.yaml"
+      run: pnpm typecheck
+      env:
+        pnpm_config_verify_deps_before_run: error
+
+    # Every uv project with staged files. Folders without a pyproject.toml are skipped, as in CI.
+    # The list comes from git because {staged_files} leaves out deleted files.
+    - name: python
+      glob: "{scripts,services}/*/**"
+      run: |
+        git -c core.quotePath=false diff --cached --name-only --no-renames -- scripts services |
+          cut -d/ -f1,2 | sort -u | while read -r project; do
+          [ -f "$project/pyproject.toml" ] || continue
+          command -v uv >/dev/null || { echo "uv is not installed: brew install uv"; exit 1; }
+          echo "$project"
+          (
+            cd "$project" &&
+              uv run --locked ruff check . &&
+              uv run --locked ruff format --check . &&
+              uv run --locked pyright
+          ) || exit 1
+        done
+
+    - name: terraform
+      glob: "infra/**/*.tf"
+      run: terraform fmt -check -diff {staged_files}

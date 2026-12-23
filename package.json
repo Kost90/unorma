@@ -14,11 +14,13 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/node": "^24.19.5",
+    "lefthook": "2.3.3",
     "typescript": "7.1.2"
   }
 }

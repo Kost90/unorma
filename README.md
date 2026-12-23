@@ -13,11 +13,12 @@ Project rules, scope and conventions are in [CLAUDE.md](CLAUDE.md).
   pinned version. Corepack ships with Node 24; on Node 25 or newer install it first with
   `npm i -g corepack`.
 - **uv**, for the Python projects only. It downloads Python 3.14 from each project's `.python-version`.
+- **Terraform 1.17 or newer**, for `infra/` only.
 
 ## Quick start
 
 ```sh
-pnpm install      # install all workspace packages
+pnpm install      # install all workspace packages and the git hooks
 pnpm build        # build every package that has a build script (API Lambda bundle, Next.js app)
 ```
 
@@ -50,6 +51,16 @@ Each Python project (`scripts/*`, `services/*`) is its own uv project. Inside it
 uv sync && uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest
 ```
 
+## Git hooks
+
+`pnpm install` sets up a pre-commit hook ([lefthook.yml](lefthook.yml)). Staged files decide which
+checks run: Biome and `typecheck` for TypeScript, ruff and pyright for Python (needs `uv`), `terraform fmt`
+for `infra/` (needs `terraform`). It never changes files: fix what it reports, stage the fix and commit again.
+
+The type checks and the Python checks read the whole working tree, not only the staged files. So an unfinished
+unstaged edit can block a commit, and a new file you forgot to stage is caught only by CI. If the hook says the
+lockfile is out of date, run `pnpm install` and stage `pnpm-lock.yaml`.
+
 ## Repository layout
 
 ```text
@@ -69,7 +80,9 @@ scripts/               Python
   kved-table-parser/   Держстат correspondence table → Postgres + static JSON    planned
 fixtures/              Shared JSON fixtures for Python and TS tests              planned
 evals/                 Evals for the AI features                                 planned
-infra/                 Terraform                                                 planned
+infra/                 Terraform
+  bootstrap/           S3 bucket that holds the Terraform state                  set up
+  app/                 Product infrastructure                                    backend only, no resources
 .github/workflows/     CI (GitHub Actions): ci.yml                               set up
 ```
 
@@ -93,7 +106,8 @@ which validates it at startup.
 
 - Region: **`eu-central-1`** (Frankfurt).
 - API: one Lambda, handler `handler.handler`, runtime `nodejs24.x`, `arm64`, at least 512 MB.
-- Infrastructure is described with Terraform in `infra/` (planned, not added yet).
+- Infrastructure is described with Terraform in `infra/`; state is kept in S3. See
+  [infra/README.md](infra/README.md).
 
 ## Contributing
 

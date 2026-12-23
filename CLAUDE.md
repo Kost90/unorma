@@ -42,7 +42,9 @@ scripts/               Python
   kved-table-parser/   Parses the Держстат correspondence table into Postgres and static JSON
 fixtures/              Shared JSON fixtures (e.g. ПІБ normalization cases) used by Python and TS tests
 evals/                 Evals for the AI features (code suggestions, agent answers)
-infra/                 Terraform
+infra/                 Terraform, one project (own state) per folder
+  bootstrap/           S3 bucket that holds the Terraform state
+  app/                 Product infrastructure
 .github/workflows/     CI (GitHub Actions): ci.yml
 ```
 
@@ -88,14 +90,24 @@ infra/                 Terraform
   `ruff check`, `ruff format --check`, `pyright`, `pytest`. A new Python project must ship with at
   least one test (a smoke test is enough): `pytest` exits with code 5 when it collects none. uv is
   pinned in the workflow (`setup-uv` `version`); bump it there together with the local uv.
-  Job `CI OK` is the single gate: a skipped Python job counts as success, a failed or cancelled job
-  fails it. In the GitHub branch protection (or ruleset) for `main` and `develop`, `CI OK` must be
+  Job `Terraform`: only when `infra/` or `ci.yml` change; `terraform fmt -check`, then
+  `init -backend=false` and `validate` in every `infra/*/` with `.tf` files (found automatically).
+  Terraform is pinned there (`terraform_version`). The job has no AWS credentials and never reads state;
+  do not add `terraform plan` to it, because its output can put secrets in the logs.
+  Job `CI OK` is the single gate: a skipped Python or Terraform job counts as success, a failed or
+  cancelled job fails it. In the GitHub branch protection (or ruleset) for `main` and `develop`, `CI OK` must be
   set as the required status check; that is a manual setting outside the repo.
   Third-party actions are pinned to a commit SHA.
-- **Git hooks (planned, not set up yet)**: a lefthook pre-commit hook will run `biome check` and
-  the `typecheck` script of the TS packages you changed (never `tsc <files>`, which ignores
-  `tsconfig.json`), and ruff + pyright on changed Python. Never bypass the hooks (`--no-verify`).
-- **Infra**: Terraform in `infra/`. AWS region: `eu-central-1` (Frankfurt).
+- **Git hooks**: lefthook (`lefthook.yml`), installed by `pnpm install` through the root `prepare` script.
+  The pre-commit hook runs `biome check`; the `typecheck` script of the changed TS packages and their
+  dependents (never `tsc <files>`, which ignores `tsconfig.json`); ruff + pyright in each changed uv
+  project; `terraform fmt -check`. It never changes files. Staged files decide which checks run, but tsc,
+  ruff and pyright read the whole working tree, so only CI catches a file you forgot to stage. Tests, builds and
+  `terraform validate` run only in CI. Never bypass the hooks (`--no-verify`).
+- **Infra**: Terraform (≥ 1.17) in `infra/`, AWS region `eu-central-1` (Frankfurt). `infra/bootstrap` creates
+  the state bucket; product resources go in `infra/app`. State is in S3 with native locking (`use_lockfile`,
+  no DynamoDB); each stack has its own `key` in `backend.tf`. `.terraform.lock.hcl` is committed; state, plan
+  files and `*.tfvars` never are. Never write secrets in `.tf` files. Commands and state recovery: `infra/README.md`.
 
 ### Commands
 
