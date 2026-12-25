@@ -21,7 +21,10 @@ export type EdrActivity = z.infer<typeof EdrActivity>;
 
 /** A ФОП or ТОВ found in the ЄДР. The РНОКПП of a ФОП is never returned. */
 export const EdrEntity = z.object({
-  /** Internal id of the ЄДР record, used to refer back to it. */
+  /**
+   * Internal id of the ЄДР record, used to refer back to it. For a ФОП it contains ПІБ (personal
+   * data): pass it only in request and response bodies, never in URLs or logs.
+   */
   id: z.string(),
   entityType: EntityType,
   name: z.string(),

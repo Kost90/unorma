@@ -1,12 +1,18 @@
 # Infrastructure
 
-Terraform for AWS account `117070723012`, region `eu-central-1`. Each folder is its own Terraform project
-(stack) with its own state:
+Terraform for AWS account `117070723012`, region `eu-central-1`. Each stack is its own Terraform project
+with its own state:
 
-| Stack        | What it manages                             | State key                     |
-| ------------ | ------------------------------------------- | ----------------------------- |
-| `bootstrap/` | the S3 bucket for all Terraform state       | `bootstrap/terraform.tfstate` |
-| `app/`       | the product infrastructure (empty for now)  | `app/terraform.tfstate`       |
+| Stack            | What it manages                       | State key                     |
+| ---------------- | ------------------------------------- | ----------------------------- |
+| `bootstrap/`     | the S3 bucket for all Terraform state | `bootstrap/terraform.tfstate` |
+| `app/envs/prod/` | the production site, API, ЄДР table   | `app/prod/terraform.tfstate`  |
+
+`app/modules/` holds the building blocks. They have no state and are never applied on their own:
+
+- `static_site`: a private S3 bucket behind CloudFront;
+- `lambda_function`: a Node.js function on arm64 with its role, logs and Function URL;
+- `dynamodb_table`: a provisioned table with string keys `PK` and `SK`.
 
 State lives in the bucket `unorma-tfstate-117070723012`: versioned, encrypted (SSE-S3), closed to public
 access, TLS only. Locking uses a `.tflock` file next to the state (`use_lockfile`), so there is no DynamoDB
@@ -18,10 +24,18 @@ Needs Terraform 1.17 or newer and AWS credentials for the account. Choose the pr
 profile for another account is rejected (`allowed_account_ids`).
 
 ```sh
-aws sso login                 # when the session has expired
-cd infra/app
-terraform init
-terraform plan -out=app.tfplan
+aws login    # when the session has expired
+
+pnpm --filter @unorma/api build \
+  && cd infra/app/envs/prod \
+  && terraform init \
+  && terraform plan -var "app_version=$(git rev-parse --short HEAD)" -out=app.tfplan
+```
+
+`plan` zips the Lambda code from `apps/api/dist` as it is, so always build first; `&&` stops at a failed build.
+Deploy from a clean, committed tree, otherwise `app_version` names the wrong code. Read the plan, then apply it:
+
+```sh
 terraform apply app.tfplan
 ```
 
@@ -36,8 +50,51 @@ After a provider upgrade (`terraform init -upgrade`), record the checksums for m
 terraform providers lock -platform=darwin_arm64 -platform=linux_amd64
 ```
 
+The API URL is public and has no per-IP limit yet.
+
+## Upload the site
+
+The site must be a static export (`output: "export"` in `apps/web/next.config.ts`, not set yet), built into
+`apps/web/out`. From `infra/app/envs/prod`:
+
+```sh
+OUT=../../../../apps/web/out
+BUCKET="s3://$(terraform output -raw site_bucket_name)"
+
+aws s3 sync "$OUT/_next/static" "$BUCKET/_next/static" \
+    --cache-control "public, max-age=31536000, immutable" \
+  && aws s3 sync "$OUT" "$BUCKET" --exclude "_next/static/*" --delete --cache-control "no-cache" \
+  && aws cloudfront create-invalidation --paths "/*" \
+    --distribution-id "$(terraform output -raw site_distribution_id)"
+```
+
+The hashed files in `_next/static` go first and the old ones stay: a tab opened before the deploy still loads
+them. They take little space, so cleaning up is optional.
+
+Clean up only from the same `apps/web/out` that is live now, some days after its deploy and with no build in
+between. A newer build has other file names, and the cleanup would delete scripts the live site still needs. If
+`out` has been rebuilt, deploy it in full first and clean up from it some days later. With `OUT` and `BUCKET`
+set as above, look at the list first, then run the command again without `--dryrun`:
+
+```sh
+aws s3 sync "$OUT/_next/static" "$BUCKET/_next/static" --delete \
+  --cache-control "public, max-age=31536000, immutable" --dryrun
+```
+
+## Lambda concurrency
+
+The account quota is 10 parallel executions, so nothing can be reserved: AWS rejects it. After the quota is
+raised, set `api_reserved_concurrency` in `envs/prod/variables.tf`. To ask for the increase:
+
+```sh
+aws service-quotas request-service-quota-increase --region eu-central-1 \
+  --service-code lambda --quota-code L-B99A9384 --desired-value 1000
+```
+
+## New stack
+
 A new stack is a new folder with a copy of `versions.tf`, `providers.tf` and `backend.tf`. Change `key` in
-`backend.tf` and the `Stack` tag: two stacks with the same key would overwrite each other's state.
+`backend.tf` and the `Stack` or `Environment` tag: two stacks with the same key would overwrite each other's state.
 
 ## Stuck lock
 
@@ -51,20 +108,26 @@ terraform force-unlock <LOCK_ID>
 ## Restore an older state
 
 Old versions are kept for 90 days, and the 10 most recent ones for longer. Make sure nobody is running
-Terraform, find the version, and copy it over the current one. The example is for `app`; for another stack
-replace `app/terraform.tfstate` with its state key everywhere:
+Terraform, find the version, and copy it over the current one. The example is for `app/envs/prod`; for another
+stack replace `app/prod/terraform.tfstate` with its state key everywhere:
 
 ```sh
 aws s3api list-object-versions --region eu-central-1 \
-  --bucket unorma-tfstate-117070723012 --prefix app/terraform.tfstate \
-  --query "Versions[?Key=='app/terraform.tfstate'].[VersionId,LastModified,IsLatest,Size]" --output table
+  --bucket unorma-tfstate-117070723012 --prefix app/prod/terraform.tfstate \
+  --query "Versions[?Key=='app/prod/terraform.tfstate'].[VersionId,LastModified,IsLatest,Size]" --output table
 
 aws s3api copy-object --region eu-central-1 \
-  --bucket unorma-tfstate-117070723012 --key app/terraform.tfstate \
-  --copy-source "unorma-tfstate-117070723012/app/terraform.tfstate?versionId=<VERSION_ID>"
+  --bucket unorma-tfstate-117070723012 --key app/prod/terraform.tfstate \
+  --copy-source "unorma-tfstate-117070723012/app/prod/terraform.tfstate?versionId=<VERSION_ID>"
 ```
 
-Then run `terraform plan` and check that it proposes nothing unexpected.
+Then check that a plan proposes nothing unexpected. For `bootstrap` that is `terraform plan`. For
+`app/envs/prod` check out the deployed commit (`GET /health` reports it) and run the build and plan command from
+"Daily use".
+
+A change of the Lambda in that plan means one of two things. If `APP_VERSION` changes, you are on the wrong
+commit. If only `source_code_hash` changes and the restored state is older than the last code deploy, that is
+expected and safe to apply: Terraform takes this hash from the state, not from AWS. Otherwise the build is stale.
 
 ## Creating the bucket from scratch
 
@@ -104,4 +167,4 @@ first apply uses a local state, which is then moved to S3. Run the steps one at 
    rm terraform.tfstate* bootstrap.tfplan
    ```
 
-5. Connect the other stacks to the new bucket: run `terraform init -reconfigure` in `infra/app`.
+5. Connect the other stacks to the new bucket: run `terraform init -reconfigure` in `infra/app/envs/prod`.

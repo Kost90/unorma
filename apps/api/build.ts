@@ -75,5 +75,7 @@ console.log(
 );
 if (coldStartBytes > MAX_ENTRY_BYTES) {
   console.error("Cold-start code is over budget: move heavy dependencies behind await import().");
+  // Terraform deploys whatever is in dist, so a rejected bundle must not stay there.
+  await rm(`${root}/${OUT_DIR}`, { recursive: true, force: true });
   process.exit(1);
 }

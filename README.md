@@ -76,13 +76,13 @@ services/              Python
   agent/               LangGraph agent that watches for changes in the law       planned (README only)
   rag/                 RAG over legal texts, with links to articles              planned (README only)
 scripts/               Python
-  edr-import/          Weekly load of ЄДР open data into Postgres                uv project, stub main()
+  edr-import/          Weekly load of ЄДР open data into DynamoDB                uv project, stub main()
   kved-table-parser/   Держстат correspondence table → Postgres + static JSON    planned
 fixtures/              Shared JSON fixtures for Python and TS tests              planned
 evals/                 Evals for the AI features                                 planned
 infra/                 Terraform
   bootstrap/           S3 bucket that holds the Terraform state                  set up
-  app/                 Product infrastructure                                    backend only, no resources
+  app/                 Site, API and ЄДР table: modules/ and envs/prod/          set up
 .github/workflows/     CI (GitHub Actions): ci.yml                               set up
 ```
 

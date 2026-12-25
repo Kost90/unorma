@@ -6,9 +6,10 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project   = "unorma"
-      ManagedBy = "terraform"
-      Stack     = "app"
+      Project     = "unorma"
+      Environment = "prod"
+      ManagedBy   = "terraform"
+      Stack       = "app"
     }
   }
 }
