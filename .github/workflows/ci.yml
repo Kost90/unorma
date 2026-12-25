@@ -157,8 +157,9 @@ jobs:
       - name: Format
         run: terraform fmt -check -diff -recursive infra
 
-      # Every stack (a folder with .tf files) under infra/. The plugin cache lets the stacks share
-      # one download of the provider.
+      # Every stack: a folder with .tf files in infra/*/ or infra/*/envs/*/. Modules are validated
+      # through the stacks that use them. The plugin cache lets the stacks share one download of
+      # the provider.
       - name: Validate
         if: ${{ !cancelled() }}
         run: |
@@ -166,7 +167,7 @@ jobs:
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
           shopt -s nullglob
           failed=0
-          for stack in infra/*/; do
+          for stack in infra/*/ infra/*/envs/*/; do
             files=("$stack"*.tf)
             [ ${#files[@]} -gt 0 ] || continue
             echo "== $stack"

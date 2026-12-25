@@ -1,7 +1,8 @@
 # edr-import
 
-Weekly job that downloads ЄДР open data (ФОП / ТОВ and their activities) and loads it into Postgres.
-The API searches this data by ПІБ or ЄДРПОУ for the web app.
+Weekly job that downloads ЄДР open data (ФОП / ТОВ and their activities) and loads it into DynamoDB.
+The API searches this data by ПІБ or ЄДРПОУ for the web app. The key design is in the root `CLAUDE.md`,
+"Data storage".
 
 ПІБ and other ЄДР fields are personal data: never log them and never send them to third-party services.
 

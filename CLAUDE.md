@@ -9,11 +9,12 @@ The product UI is in Ukrainian. Copy and page sections follow the design in `Uno
 - Map old КВЕД-2010 codes to NACE 2.1-UA. When one old code splits into several new ones, show how many
   there are and let the user pick the ones that fit.
 - Check whether the user can stay on the single tax (єдиний податок, groups 1–3) with the chosen new codes
-  (Податковий кодекс України).
+  (Податковий кодекс України). The ЄДР does not hold the single-tax group (it is ДПС data), so the user
+  picks it in the questionnaire.
 - When no new code is found for an old one, ask the AI to suggest codes. Answers are grounded in a RAG index
   of legal texts with links to the articles.
 - Find a ФОП / ТОВ in the ЄДР by ПІБ or ЄДРПОУ and pull in their activities. ЄДР open data is loaded into
-  Postgres and refreshed weekly.
+  DynamoDB and refreshed weekly.
 - The КВЕД-2010 → NACE 2.1-UA correspondence table lives in Postgres and is also exported as static JSON,
   so the web app can read it without calling the database.
 - A LangGraph agent watches for changes in the law and keeps the RAG index up to date.
@@ -33,20 +34,59 @@ packages/
   shared/              Zod schemas, shared types and constants for every TS app
     schemas/  types/  constants/
   rules/               Deterministic check engine: code mapping, single-tax eligibility. Pure functions
-  db/                  Postgres schema, migrations, client
+  db/                  Postgres (Neon + pgvector) schema, migrations, client
 services/              Python
   agent/               LangGraph agent that watches for changes in the law
   rag/                 RAG over legal texts, with links to articles
 scripts/               Python
-  edr-import/          Loads ЄДР open data into Postgres (weekly)
+  edr-import/          Loads ЄДР open data into DynamoDB (weekly)
   kved-table-parser/   Parses the Держстат correspondence table into Postgres and static JSON
 fixtures/              Shared JSON fixtures (e.g. ПІБ normalization cases) used by Python and TS tests
 evals/                 Evals for the AI features (code suggestions, agent answers)
-infra/                 Terraform, one project (own state) per folder
+infra/                 Terraform, one state per stack (`bootstrap`, `app/envs/prod`)
   bootstrap/           S3 bucket that holds the Terraform state
-  app/                 Product infrastructure
+  app/
+    modules/           static_site, lambda_function, dynamodb_table
+    envs/prod/         The production stack: wires the modules together
 .github/workflows/     CI (GitHub Actions): ci.yml
 ```
+
+## Data storage
+
+- **DynamoDB** (`unorma-prod-edr`): a copy of the whole ЄДР, legal entities and ФОП. Each item keeps only what
+  the check needs: name or ПІБ, status, КВЕД codes, oblast, registration date.
+- **PostgreSQL** (Neon + pgvector): rules; the КВЕД-2010 → NACE 2.1-UA table; the NACE code list with vectors;
+  leads and subscriptions; later the document chunks for RAG and the state of the LangGraph agent.
+
+DynamoDB keys (strings `PK` and `SK`):
+
+| Item         | PK                | SK                                |
+| ------------ | ----------------- | --------------------------------- |
+| Legal entity | `EDRPOU#12345678` | `INFO`                            |
+| ФОП          | `FOP#шевченко`    | `тарас#григорович#київська#<ID>`  |
+
+- A ФОП has no ЄДРПОУ, and the open data has no РНОКПП. ПІБ is not unique, so the SK ends with the registry
+  record number.
+- ФОП search is a `Query`: PK is the surname, `begins_with` on SK narrows it by first name, по батькові and
+  oblast, in this order. End a complete part with `#` (`тарас#`), or `тарасій` matches too. Always set
+  `Limit`: a common surname can use up the read capacity. Never `Scan`; the Lambda role does not allow it.
+- The import and the search normalize ПІБ the same way (lower case, one apostrophe, no extra spaces). The
+  shared cases are in `fixtures/`.
+- The import keeps the previous dump and compares the new one with it by the generated key (PK + SK) and a hash
+  of the stored item fields, not by record ID. It writes an item when its key is new or its hash differs, and
+  deletes only the keys that the new dump does not generate. This also covers a changed name or oblast, new
+  normalization rules and a new record number. It does not read the table for this.
+- The previous dump is the import's only record of what is in the table, so:
+  - it stores the generated PK and SK and the hash for every item. Delete by the stored keys, never by
+    recomputed ones: the normalization rules may have changed since;
+  - replace it only after every write and delete has succeeded. Until then keep the new dump, with its keys, as
+    pending. After a failure finish the same pending dump before taking a newer one: otherwise items it has
+    already written can stay in the table forever. If the pending dump is lost, recover as below;
+  - stop before any change when the new file has far fewer records or too many deletions: it may be truncated;
+  - it holds ПІБ and lives in `scripts/edr-import/data/`, which git ignores. If it is lost, rebuild it
+    (keys and hashes) with a full `Scan` under the import's credentials, or reload everything into an empty table.
+- A ФОП cannot be read by record ID alone, so `EdrEntity.id` has to carry the full key. That key contains
+  ПІБ: pass it only in request and response bodies.
 
 ## Stack and tooling
 
@@ -91,7 +131,8 @@ infra/                 Terraform, one project (own state) per folder
   least one test (a smoke test is enough): `pytest` exits with code 5 when it collects none. uv is
   pinned in the workflow (`setup-uv` `version`); bump it there together with the local uv.
   Job `Terraform`: only when `infra/` or `ci.yml` change; `terraform fmt -check`, then
-  `init -backend=false` and `validate` in every `infra/*/` with `.tf` files (found automatically).
+  `init -backend=false` and `validate` in every `infra/*/` and `infra/*/envs/*/` with `.tf`
+  files (found automatically).
   Terraform is pinned there (`terraform_version`). The job has no AWS credentials and never reads state;
   do not add `terraform plan` to it, because its output can put secrets in the logs.
   Job `CI OK` is the single gate: a skipped Python or Terraform job counts as success, a failed or
@@ -105,7 +146,8 @@ infra/                 Terraform, one project (own state) per folder
   ruff and pyright read the whole working tree, so only CI catches a file you forgot to stage. Tests, builds and
   `terraform validate` run only in CI. Never bypass the hooks (`--no-verify`).
 - **Infra**: Terraform (≥ 1.17) in `infra/`, AWS region `eu-central-1` (Frankfurt). `infra/bootstrap` creates
-  the state bucket; product resources go in `infra/app`. State is in S3 with native locking (`use_lockfile`,
+  the state bucket; product resources go in `infra/app`: reusable modules in `modules/`, one stack per
+  environment in `envs/`. State is in S3 with native locking (`use_lockfile`,
   no DynamoDB); each stack has its own `key` in `backend.tf`. `.terraform.lock.hcl` is committed; state, plan
   files and `*.tfvars` never are. Never write secrets in `.tf` files. Commands and state recovery: `infra/README.md`.
 
@@ -185,7 +227,9 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
   in `**/config.ts`), `useImportType`, `useNodejsImportProtocol`, no unused variables or imports.
 - Validate with Zod at every external boundary: API requests, AI responses, ЄДР rows, parser output.
 - `packages/rules` stays pure and deterministic: no I/O, no network, no AI calls.
-- ПІБ and other ЄДР data are personal data. Do not log them and do not send them to third-party services.
+- ПІБ and other ЄДР data are personal data. Do not log them and do not send them to third-party services
+  (AI providers, analytics, etc.). Our own storage on AWS and Neon is allowed. The DynamoDB keys contain ПІБ: do
+  not log them, do not put them in URLs, and keep CloudWatch Contributor Insights off for the table.
 - The generated КВЕД JSON is never edited by hand. Change the parser and re-run it.
 
 ## Git

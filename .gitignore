@@ -35,6 +35,11 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+# Lambda zips built during `terraform plan`
+.build/
+
+# ЄДР dumps: personal data (ПІБ), never commit
+scripts/edr-import/data/
 
 # Python tests
 .pytest_cache/

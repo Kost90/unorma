@@ -2,7 +2,7 @@
 terraform {
   backend "s3" {
     bucket              = "unorma-tfstate-117070723012"
-    key                 = "app/terraform.tfstate"
+    key                 = "app/prod/terraform.tfstate"
     region              = "eu-central-1"
     encrypt             = true
     use_lockfile        = true
