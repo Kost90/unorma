@@ -1,7 +1,21 @@
 data "aws_caller_identity" "current" {}
 
+data "aws_region" "current" {}
+
 locals {
   name = "unorma-prod"
+
+  # Environment variable => name of a SecureString parameter, created by hand (infra/README.md, "Secrets").
+  # Names only: an aws_ssm_parameter data source would store the values in the Terraform state.
+  secret_parameters = {
+    ANTHROPIC_API_KEY_PARAM       = "/unorma/prod/anthropic-api-key"
+    GEMINI_API_KEY_PARAM          = "/unorma/prod/gemini-api-key"
+    LANGFUSE_PUBLIC_KEY_PARAM     = "/unorma/prod/langfuse-public-key"
+    LANGFUSE_SECRET_KEY_PARAM     = "/unorma/prod/langfuse-secret-key"
+    DATABASE_URL_PARAM            = "/unorma/prod/database-url"
+    TELEGRAM_BOT_TOKEN_PARAM      = "/unorma/prod/telegram-bot-token"
+    TELEGRAM_WEBHOOK_SECRET_PARAM = "/unorma/prod/telegram-webhook-secret"
+  }
 }
 
 module "site" {
@@ -19,6 +33,8 @@ module "edr_table" {
   name           = "${local.name}-edr"
   read_capacity  = var.edr_read_capacity
   write_capacity = var.edr_write_capacity
+
+  deletion_protection = var.edr_deletion_protection
 }
 
 module "api" {
@@ -30,16 +46,26 @@ module "api" {
 
   reserved_concurrency = var.api_reserved_concurrency
 
-  environment = {
-    APP_VERSION = var.app_version
-  }
+  environment = merge(
+    { APP_VERSION = var.app_version },
+    local.secret_parameters,
+  )
 
-  # Read only: the import script writes to the table with its own credentials. No dynamodb:Scan.
   policy_statements = [
+    # Read only: the import script writes to the table with its own credentials. No dynamodb:Scan.
     {
       sid       = "ReadEdr"
       actions   = ["dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query"]
       resources = [module.edr_table.table_arn]
+    },
+    # Exactly these parameters. No kms:Decrypt: the default key alias/aws/ssm does not need it.
+    {
+      sid     = "ReadSecrets"
+      actions = ["ssm:GetParameter", "ssm:GetParameters"]
+      resources = [
+        for name in values(local.secret_parameters) :
+        "arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${name}"
+      ]
     },
   ]
 

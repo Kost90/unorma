@@ -23,3 +23,9 @@ variable "edr_write_capacity" {
   type        = number
   default     = 25
 }
+
+variable "edr_deletion_protection" {
+  description = "Blocks deletion of the ЄДР table. Set to false only to destroy the stack on purpose."
+  type        = bool
+  default     = true
+}

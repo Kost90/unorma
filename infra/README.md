@@ -81,6 +81,73 @@ aws s3 sync "$OUT/_next/static" "$BUCKET/_next/static" --delete \
   --cache-control "public, max-age=31536000, immutable" --dryrun
 ```
 
+## Secrets
+
+Secrets live in Parameter Store (`eu-central-1`) and are created by hand. Terraform knows only their names: it
+passes them to the Lambda as environment variables and lets its role read exactly these parameters. Never read
+them with `data "aws_ssm_parameter"`: the values would end up in the state.
+
+| Parameter                              | Environment variable with its name |
+| -------------------------------------- | ---------------------------------- |
+| `/unorma/prod/anthropic-api-key`       | `ANTHROPIC_API_KEY_PARAM`          |
+| `/unorma/prod/gemini-api-key`          | `GEMINI_API_KEY_PARAM`             |
+| `/unorma/prod/langfuse-public-key`     | `LANGFUSE_PUBLIC_KEY_PARAM`        |
+| `/unorma/prod/langfuse-secret-key`     | `LANGFUSE_SECRET_KEY_PARAM`        |
+| `/unorma/prod/database-url`            | `DATABASE_URL_PARAM`               |
+| `/unorma/prod/telegram-bot-token`      | `TELEGRAM_BOT_TOKEN_PARAM`         |
+| `/unorma/prod/telegram-webhook-secret` | `TELEGRAM_WEBHOOK_SECRET_PARAM`    |
+
+Create each one in the console (Systems Manager, Parameter Store), so that the value stays out of the shell
+history: tier Standard, type SecureString, the default key `alias/aws/ssm`. With another key the role would
+also need `kms:Decrypt`. Check the names and types, without the values:
+
+```sh
+aws ssm describe-parameters --region eu-central-1 \
+  --parameter-filters "Key=Name,Option=BeginsWith,Values=/unorma/prod/" \
+  --query "Parameters[].[Name,Type,KeyId]" --output table
+```
+
+To add a secret, create the parameter and add its name to `secret_parameters` in `envs/prod/main.tf`,
+then plan and apply.
+
+## Destroy
+
+This deletes the ЄДР table with all its data, the site, and the API with its logs. The parameters in Parameter Store stay. The
+next `apply` creates new URLs. Build the API first, as in "Daily use", then run the steps one at a time from
+`infra/app/envs/prod`.
+
+1. Turn off the deletion protection of the table; `destroy` fails while it is on. Skip this step if the stack
+   was applied with `edr_deletion_protection=false`.
+
+   ```sh
+   terraform plan -var "app_version=$(git rev-parse --short HEAD)" \
+     -var edr_deletion_protection=false -out=app.tfplan
+   ```
+
+   Read the plan: the only expected change is `deletion_protection_enabled`. Then apply it:
+
+   ```sh
+   terraform apply app.tfplan
+   ```
+
+2. Empty the site bucket: S3 does not delete a bucket with files in it.
+
+   ```sh
+   aws s3 rm "s3://$(terraform output -raw site_bucket_name)" --recursive
+   ```
+
+3. Read the list of resources before you answer `yes`.
+
+   ```sh
+   terraform destroy -var "app_version=$(git rev-parse --short HEAD)" -var edr_deletion_protection=false
+   ```
+
+A later plan without `edr_deletion_protection` turns the protection on again.
+
+The new table is empty, but the ЄДР import compares with its previous dump and would write only the differences.
+Before the next import delete the previous and any pending dump in `scripts/edr-import/data/`, so that it loads
+everything.
+
 ## Lambda concurrency
 
 The account quota is 10 parallel executions, so nothing can be reserved: AWS rejects it. After the quota is
