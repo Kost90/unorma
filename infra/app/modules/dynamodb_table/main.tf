@@ -8,8 +8,8 @@ resource "aws_dynamodb_table" "this" {
   hash_key       = "PK"
   range_key      = "SK"
 
-  # Blocks deletion of the table, also by Terraform. Set to false first to remove it on purpose.
-  deletion_protection_enabled = true
+  # Blocks deletion of the table, also by Terraform. To remove it on purpose, first apply with false.
+  deletion_protection_enabled = var.deletion_protection
 
   # Only key attributes are declared; items may have any other attributes.
   attribute {

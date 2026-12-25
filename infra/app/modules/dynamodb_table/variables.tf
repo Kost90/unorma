@@ -14,3 +14,9 @@ variable "write_capacity" {
   type        = number
   default     = 25
 }
+
+variable "deletion_protection" {
+  description = "Blocks deletion of the table, also by Terraform."
+  type        = bool
+  default     = true
+}
