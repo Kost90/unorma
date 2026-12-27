@@ -1,5 +1,3 @@
-// Loads classifier.json (КВЕД-2010, NACE 2.1-UA and the links) into dev, or into
-// MIGRATION_DATABASE_URL when it is set. Safe to run again: the result is always the same as the file.
 import classifierJson from "@unorma/shared/data/classifier.json" with { type: "json" };
 import { Classifier } from "@unorma/shared/schemas";
 import { connect } from "./client";

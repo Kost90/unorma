@@ -40,6 +40,8 @@ the owner writes it. You point out problems and suggest fixes.
 - No hand edits to the generated КВЕД JSON.
 - No `src/` folder inside `packages/*`. Packages expose their public API through `exports` in
   `package.json`; flag imports of a package's internal files that bypass `exports`.
+- Comments follow the **Comments** rule in CLAUDE.md. Report redundant ones as a Nit, and a `TODO` removed
+  before its work is done as a violation.
 - No enums, namespaces or constructor parameter properties (`erasableSyntaxOnly`).
 
 **Tooling**: if they are already configured, run `pnpm lint` and `pnpm typecheck` (or `biome check` and

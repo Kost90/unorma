@@ -1,4 +1,3 @@
-// Runs against a migrated and seeded dev database: `pnpm db-migrate && pnpm db-seed && pnpm db-test`.
 // Every write is rolled back.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
@@ -24,7 +23,6 @@ after(() => client.end());
 
 class Rollback extends Error {}
 
-/** Runs the writes and undoes them. Fails if the database rejects one of them. */
 async function accepts(write: (tx: Tx) => Promise<unknown>) {
   await assert.rejects(
     db.transaction(async (tx) => {
@@ -35,7 +33,6 @@ async function accepts(write: (tx: Tx) => Promise<unknown>) {
   );
 }
 
-/** Checks that the database rejects the write with this SQLSTATE and, if given, constraint. */
 async function rejects(write: (tx: Tx) => Promise<unknown>, code: string, constraint?: string) {
   await assert.rejects(
     db.transaction(async (tx) => {

@@ -1,5 +1,3 @@
-"""Pure functions: source rows in, classifier out."""
-
 import re
 from collections.abc import Sequence
 

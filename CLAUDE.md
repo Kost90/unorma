@@ -243,6 +243,12 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
 - **Types and interfaces** follow the same rule: `packages/shared/types/` → a `types.ts` in the app →
   local. Zod schemas live in `packages/shared/schemas/`; derive their types with `z.infer` next to the
   schema instead of writing them twice.
+- **Comments**: by default write none; clear names and types come first. Add one only for what the code cannot
+  show: the reason for a non-obvious decision, a library or service quirk, a constraint or danger (personal data,
+  secrets, order of operations), or the meaning of source data. Do not restate a name, a type or the next line, do
+  not add file headers that repeat the file name, and do not repeat this file or a README, except for a short
+  warning right next to the dangerous code. Keep it to 1–2 lines; longer only for a contract that has no other place.
+  Never remove `TODO(owner)` or `TODO` comments unless the work is done. Never edit comments in applied migrations: `db-migrate` compares their hashes.
 - Internal packages (`packages/*`) have **no `src/` folder**. Apps import their TypeScript sources
   directly through the workspace, with no separate build step. Every package is `"type": "module"`.
   A package's public API is its `exports` map in `package.json` (`".": "./index.ts"`; add subpaths such

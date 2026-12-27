@@ -8,7 +8,6 @@ from kved_table_parser.validate import find_errors
 
 
 def load_classifier() -> Classifier:
-    """Builds the classifier from the files in data/. Raises if anything looks wrong."""
     table = merge_sheets(read_main_sheet(XLSX_PATH), read_reverse_sheet(XLSX_PATH))
     classifier = build_classifier(apply_corrections(table), read_hierarchy(CSV_PATH))
     errors = find_errors(classifier)

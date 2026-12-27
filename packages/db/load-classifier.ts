@@ -3,7 +3,6 @@ import { count, notInArray, sql } from "drizzle-orm";
 import type { Tx } from "./client";
 import { kvedCodes, kvedNaceLinks, naceCodes } from "./schema";
 
-/** Makes the codes and the links in the database the same as in `data`. */
 export async function loadClassifier(tx: Tx, data: Classifier): Promise<void> {
   // Codes are never deleted here: legal rules can refer to them, so a person has to decide.
   for (const [table, codes] of [

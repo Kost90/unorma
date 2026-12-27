@@ -1,5 +1,3 @@
-"""Reads the two source files as they are, without cleaning."""
-
 import csv
 from pathlib import Path
 from typing import NamedTuple

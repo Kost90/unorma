@@ -14,7 +14,6 @@ import { oneOf } from "./checks";
 /** Must match the output size of the embedding model; another size needs a migration. */
 export const EMBEDDING_DIMENSIONS = 768;
 
-/** Old classes, КВЕД-2010 (ДК 009:2010). */
 export const kvedCodes = pgTable(
   "kved_codes",
   {
@@ -24,16 +23,14 @@ export const kvedCodes = pgTable(
   (t) => [check("kved_codes_code_format", sql`${t.code} ~ '^[0-9]{2}[.][0-9]{2}$'`)],
 );
 
-/** NACE 2.1-UA, all four levels: "A", "01", "01.1", "01.11". */
 export const naceCodes = pgTable(
   "nace_codes",
   {
     code: text("code").primaryKey(),
     level: text("level", { enum: NACE_LEVELS }).notNull(),
-    /** The code one level up ("01.1" for "01.11"); null for a section only. */
     parentCode: text("parent_code").references((): AnyPgColumn => naceCodes.code),
     title: text("title").notNull(),
-    /** Null until it is computed. Has to be recomputed when the title or the model changes. */
+    /** Null until computed; has to be recomputed when the title or the model changes. */
     embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
   },
   (t) => [
@@ -61,7 +58,7 @@ export const naceCodes = pgTable(
   ],
 );
 
-/** The Держстат correspondence table. An old code without rows here has no match. */
+/** The Держстат correspondence table. */
 export const kvedNaceLinks = pgTable(
   "kved_nace_links",
   {

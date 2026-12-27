@@ -1,5 +1,3 @@
-"""Compares the two sheets, which hold the same links in both directions."""
-
 from collections import Counter
 from collections.abc import Iterable, Set
 

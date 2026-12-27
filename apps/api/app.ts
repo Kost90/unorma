@@ -11,10 +11,8 @@ import { subscriptions } from "./routes/subscriptions";
 import { suggest } from "./routes/suggest";
 
 /**
- * The whole API: one Hono app, deployed as one Lambda.
- * Heavy dependencies of a route (Postgres client, AI SDK) must be loaded with `await import()`
- * inside the handler, so esbuild splits them into separate chunks and a cold start loads only
- * the main chunk.
+ * Load heavy route dependencies (Postgres client, AI SDK) with `await import()` inside the handler:
+ * they get their own chunk and stay out of the cold start.
  */
 export const app = new Hono()
   .route("/", health)
@@ -29,12 +27,11 @@ app.notFound((c) => errorResponse(c, 404, API_ERROR_CODES.notFound, "Не зна
 
 app.onError((err, c) => {
   if (err instanceof HTTPException && err.status < 500) {
-    // e.g. malformed JSON body; the message comes from Hono, not from user input.
+    // The message comes from Hono, not from user input.
     const code = err.status === 400 ? API_ERROR_CODES.validation : API_ERROR_CODES.rejected;
     return errorResponse(c, err.status, code, err.message);
   }
-  // Never log the request body, the error object, its message or its raw stack: they may hold
-  // personal data (name, email, phone).
+  // Never log the body, the error, its message or raw stack: they may hold personal data.
   console.error(describeError(err));
   return errorResponse(c, 500, API_ERROR_CODES.internal, "Внутрішня помилка сервера");
 });
