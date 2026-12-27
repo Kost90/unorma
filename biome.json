@@ -8,7 +8,7 @@
     "defaultBranch": "develop"
   },
   "files": {
-    "includes": ["**", "!**/Unorma*.html", "!**/*.md"]
+    "includes": ["**", "!**/Unorma*.html", "!**/*.md", "!packages/db/migrations"]
   },
   "formatter": {
     "enabled": true,

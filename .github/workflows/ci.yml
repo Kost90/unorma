@@ -60,6 +60,7 @@ jobs:
     outputs:
       python: ${{ steps.filter.outputs.python }}
       terraform: ${{ steps.filter.outputs.terraform }}
+      database: ${{ steps.filter.outputs.database }}
       projects: ${{ steps.projects.outputs.projects }}
     steps:
       - uses: actions/checkout@v7
@@ -77,6 +78,15 @@ jobs:
               - ".github/workflows/ci.yml"
             terraform:
               - "infra/**"
+              - ".github/workflows/ci.yml"
+            database:
+              - "packages/db/**"
+              - "packages/shared/**"
+              - "package.json"
+              - "pnpm-lock.yaml"
+              - "pnpm-workspace.yaml"
+              - "tsconfig.base.json"
+              - ".nvmrc"
               - ".github/workflows/ci.yml"
 
       # Every uv project (a folder with pyproject.toml) under scripts/ and services/, as a JSON array.
@@ -177,11 +187,87 @@ jobs:
           done
           exit "$failed"
 
-  # Single gate for branch protection: a skipped Python or Terraform job counts as success,
+  # Applies the migrations to an empty Postgres in a container. No access to Neon.
+  migrations:
+    name: Migrations
+    needs: changes
+    if: needs.changes.outputs.database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        # The same Postgres major version as in Neon. Pinned by digest; bump it on purpose.
+        image: pgvector/pgvector:0.8.7-pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DEV_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the parent commit, to compare the migrations with
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # HEAD^1 is the base branch in a PR and the previous commit on main. The date of a migration must
+      # be later than those of all the applied ones, otherwise drizzle skips it.
+      - name: Old migrations are unchanged, new ones are last
+        run: |
+          changed=$(git diff --name-only --no-renames --diff-filter=MD HEAD^1 HEAD -- \
+            'packages/db/migrations/*.sql' 'packages/db/migrations/meta/*_snapshot.json')
+          journal=packages/db/migrations/meta/_journal.json
+          base=$(git show "HEAD^1:$journal" 2>/dev/null || echo '{"entries":[]}')
+          if [ -n "$changed" ] || ! jq -e --argjson base "$base" '
+            ($base.entries | length) as $n
+            | .entries[:$n] == $base.entries and ([.entries[].when] | . == unique)
+          ' "$journal"; then
+            echo "$changed"
+            echo "::error::Do not edit merged migrations. If another migration was merged first, delete yours and run pnpm db-generate again."
+            exit 1
+          fi
+
+      # A schema change without its migration makes drizzle-kit write new files here.
+      - name: Migrations match the schema
+        run: |
+          pnpm db-generate
+          changes=$(git status --porcelain -- packages/db/migrations)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::The schema has changes without a migration. Run pnpm db-generate and commit the result."
+            exit 1
+          fi
+
+      - name: Apply the migrations to an empty database
+        run: pnpm db-migrate
+
+      # The second run checks that the seed can be repeated.
+      - name: Seed twice
+        run: pnpm db-seed && pnpm db-seed
+
+      - name: Test the constraints
+        run: pnpm db-test
+
+  # Single gate for branch protection: a skipped Python, Terraform or Migrations job counts as success,
   # a failed or cancelled job (including `changes`) fails the gate.
   ci-ok:
     name: CI OK
-    needs: [typescript, changes, python, terraform]
+    needs: [typescript, changes, python, terraform, migrations]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

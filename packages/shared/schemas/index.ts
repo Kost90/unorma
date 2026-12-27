@@ -5,5 +5,6 @@ export * from "./health";
 export * from "./leads";
 export * from "./mapping";
 export * from "./primitives";
+export * from "./rules";
 export * from "./subscriptions";
 export * from "./suggest";

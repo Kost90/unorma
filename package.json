@@ -10,6 +10,10 @@
   "scripts": {
     "dev-api": "pnpm --filter @unorma/api dev",
     "dev-web": "pnpm --filter @unorma/web dev",
+    "db-generate": "pnpm --filter @unorma/db generate",
+    "db-migrate": "pnpm --filter @unorma/db migrate",
+    "db-seed": "pnpm --filter @unorma/db seed",
+    "db-test": "pnpm --filter @unorma/db test:db",
     "lint": "biome check . && pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",

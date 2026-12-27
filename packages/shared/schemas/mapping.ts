@@ -18,7 +18,10 @@ export type NaceCandidate = z.infer<typeof NaceCandidate>;
 export const MappingKind = z.enum(MAPPING_KINDS);
 export type MappingKind = z.infer<typeof MappingKind>;
 
-/** One old code and its NACE 2.1-UA candidates: one for "one-to-one", several for "split", none for "not-found". */
+/**
+ * One old code and its NACE 2.1-UA candidates: one for "one-to-one" and "many-to-one", several for
+ * "one-to-many" and "many-to-many", none for "not-found".
+ */
 export const KvedMapping = z.object({
   kvedCode: KvedCode,
   kind: MappingKind,
