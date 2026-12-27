@@ -110,6 +110,25 @@ aws ssm describe-parameters --region eu-central-1 \
 To add a secret, create the parameter and add its name to `secret_parameters` in `envs/prod/main.tf`,
 then plan and apply.
 
+The database URL is the pooled connection string of the Neon branch `main` (`-pooler` in the host): the Lambda
+opens many short connections.
+
+## Migrate the production database
+
+Run the migration on `dev` first (`pnpm db-migrate`). Then, from the repo root in PowerShell:
+
+```powershell
+$env:MIGRATION_DATABASE_URL = (aws ssm get-parameter --region eu-central-1 --name /unorma/prod/database-url --with-decryption --query Parameter.Value --output text).Replace('-pooler','')
+pnpm db-migrate
+Remove-Item Env:MIGRATION_DATABASE_URL
+```
+
+The first line takes the URL from Parameter Store and makes it a direct one, which migrations need. The value
+stays out of the shell history. Do not skip the last line: until the variable is gone, `pnpm db-migrate` in this
+window goes to production. Check the output: it must say
+`(MIGRATION_DATABASE_URL)`. If it says `(DEV_DATABASE_URL)`, the first line failed, most often because the AWS
+session has expired, and the command went to `dev`.
+
 ## Destroy
 
 This deletes the ЄДР table with all its data, the site, and the API with its logs. The parameters in Parameter Store stay. The

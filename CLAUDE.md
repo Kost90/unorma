@@ -58,6 +58,23 @@ infra/                 Terraform, one state per stack (`bootstrap`, `app/envs/pr
 - **PostgreSQL** (Neon + pgvector): rules; the КВЕД-2010 → NACE 2.1-UA table; the NACE code list with vectors;
   leads and subscriptions; later the document chunks for RAG and the state of the LangGraph agent.
 
+Postgres tables (`packages/db/schema/`):
+
+- `kved_codes` (old classes) and `nace_codes` (all four levels, `parent_code` points one level up) are separate:
+  the same number can mean different things in the two classifiers. `nace_codes.embedding` is `vector(768)`.
+- `kved_nace_links`: many-to-many between them, with "Тип зміни" and the description of what moves. An old code
+  without rows has no match.
+- `legal_rules`: one row per version, unique by `rule_id` + `version`. When the law changes, set `valid_to` (the last
+  day it applies) on the old version and insert the next one; never delete or rewrite a version.
+  Versions of one rule cannot overlap in time. If a version was wrong from the start, set `superseded_at` on it and
+  insert the corrected one with any dates; queries for a check must skip superseded rows.
+  `legal_rule_nace_codes` holds the codes of a version, at any level. `effect = 'allowed'` means that every code the
+  rule does not list is blocked, so load such rules without filtering by code.
+- `legal_rules.params` is JSON with its own Zod schema per `topic`. A new topic needs a value in `RULE_TOPICS`,
+  a schema and a migration.
+- `leads` and `subscriptions` hold personal data. Neon has two branches, `main` (production) and `dev`: never reset
+  `dev` from `main`, it would copy that data.
+
 DynamoDB keys (strings `PK` and `SK`):
 
 | Item         | PK                | SK                                |
@@ -119,6 +136,13 @@ DynamoDB keys (strings `PK` and `SK`):
   `--enable-source-maps`.
 - **Web (`apps/web`)**: Next.js 16 (App Router, Turbopack). `transpilePackages` compiles `@unorma/shared`.
   `next-env.d.ts` is generated (`next typegen`), so the `typecheck` script runs `next typegen && tsc`.
+- **Database (`packages/db`)**: Drizzle ORM on Postgres 18 (Neon) with pgvector. Change the tables in `schema/`, then
+  run `pnpm db-generate` and commit the SQL in `migrations/`; never edit a migration that has been applied. If another
+  migration was merged first, delete yours and generate it again: Drizzle skips a migration older than the last one.
+  If the deleted one was already applied to `dev`, first undo its changes there and delete its row from
+  `drizzle.__drizzle_migrations`; `db-migrate` warns about such rows. Try unfinished migrations in a container.
+  drizzle-kit does not create extensions or exclusion constraints: add them to the migration by hand. Migrations use the direct
+  connection (no `-pooler` in the host). Only the owner migrates production (`infra/README.md`).
 - **Python 3.14**, pinned per project in `.python-version` (`requires-python = ">=3.14,<3.15"`).
   uv for environments and dependencies, ruff for lint and formatting, pyright in strict mode (all
   configured in `pyproject.toml`). Each Python project (`scripts/*`, `services/*`) is its own uv project
@@ -135,7 +159,11 @@ DynamoDB keys (strings `PK` and `SK`):
   files (found automatically).
   Terraform is pinned there (`terraform_version`). The job has no AWS credentials and never reads state;
   do not add `terraform plan` to it, because its output can put secrets in the logs.
-  Job `CI OK` is the single gate: a skipped Python or Terraform job counts as success, a failed or
+  Job `Migrations`: only when `packages/db`, `packages/shared`, the root `package.json`, the lockfile,
+  `pnpm-workspace.yaml`, `tsconfig.base.json`, `.nvmrc` or `ci.yml` change. It checks that merged migrations are
+  unchanged and new ones come last, and that the migrations match the schema; then, in a Postgres container with
+  pgvector, it applies them to an empty database, runs the seed twice and `db-test`. It has no access to Neon.
+  Job `CI OK` is the single gate: a skipped Python, Terraform or Migrations job counts as success, a failed or
   cancelled job fails it. In the GitHub branch protection (or ruleset) for `main` and `develop`, `CI OK` must be
   set as the required status check; that is a manual setting outside the repo.
   Third-party actions are pinned to a commit SHA.
@@ -166,6 +194,10 @@ pnpm test              # `test` in every package that has one
 pnpm build             # `build` in every package that has one
 pnpm dev-api           # local API on http://localhost:8787 (tsx watch, loads the root .env if present)
 pnpm dev-web           # Next.js on http://localhost:3000
+pnpm db-generate       # write a migration for the changes in packages/db/schema (no database needed)
+pnpm db-migrate        # apply migrations to DEV_DATABASE_URL (MIGRATION_DATABASE_URL wins if set)
+pnpm db-seed           # a few test rows per table, dev only, safe to repeat
+pnpm db-test           # test the constraints on the migrated and seeded dev database
 pnpm --filter @unorma/api build   # Lambda bundle in apps/api/dist/, prints sizes, enforces the budget
 # Python: run inside any Python project folder
 uv sync && uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest

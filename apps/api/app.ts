@@ -1,7 +1,7 @@
 import { API_ERROR_CODES } from "@unorma/shared";
 import { HTTPException } from "hono/http-exception";
 import { Hono } from "hono/tiny";
-import { errorResponse } from "./errors";
+import { describeError, errorResponse } from "./errors";
 import { check } from "./routes/check";
 import { edr } from "./routes/edr";
 import { health } from "./routes/health";
@@ -33,10 +33,8 @@ app.onError((err, c) => {
     const code = err.status === 400 ? API_ERROR_CODES.validation : API_ERROR_CODES.rejected;
     return errorResponse(c, err.status, code, err.message);
   }
-  // Log name and stack only. Never the request body or the whole error object: driver errors
-  // carry fields such as Postgres `detail` that may hold personal data (email, phone).
-  console.error(
-    err instanceof Error ? `${err.name}: ${err.stack ?? err.message}` : "Non-Error thrown",
-  );
+  // Never log the request body, the error object, its message or its raw stack: they may hold
+  // personal data (name, email, phone).
+  console.error(describeError(err));
   return errorResponse(c, 500, API_ERROR_CODES.internal, "Внутрішня помилка сервера");
 });

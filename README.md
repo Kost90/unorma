@@ -29,21 +29,32 @@ pnpm dev-api      # API on http://localhost:8787 (tsx watch)
 pnpm dev-web      # web app on http://localhost:3000 (Next.js)
 ```
 
-No environment variables are needed to run locally yet; the API picks up a root `.env` if there is one
-(see [Environment variables](#environment-variables)).
+The API and the web app run without environment variables; the API picks up a root `.env` if there is one. The
+`db-*` commands need `DEV_DATABASE_URL` (see [Environment variables](#environment-variables)).
 
 ## Commands
 
-| Command          | What it does                                                          |
-| ---------------- | --------------------------------------------------------------------- |
-| `pnpm lint`      | `biome check .` on the whole repo, then `lint` in every package       |
-| `pnpm format`    | `biome check --write .`: format, sort imports, safe fixes             |
-| `pnpm typecheck` | `typecheck` (tsc, no emit) in every package                           |
-| `pnpm test`      | `test` in every package that has one                                  |
-| `pnpm build`     | `build` in every package that has one                                 |
+| Command            | What it does                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| `pnpm lint`        | `biome check .` on the whole repo, then `lint` in every package |
+| `pnpm format`      | `biome check --write .`: format, sort imports, safe fixes       |
+| `pnpm typecheck`   | `typecheck` (tsc, no emit) in every package                     |
+| `pnpm test`        | `test` in every package that has one                            |
+| `pnpm build`       | `build` in every package that has one                           |
+| `pnpm db-generate` | Write a migration for the changes in `packages/db/schema`       |
+| `pnpm db-migrate`  | Apply the migrations to the dev database                        |
+| `pnpm db-seed`     | Add a few test rows to every table of the dev database          |
+| `pnpm db-test`     | Test the constraints on the migrated and seeded dev database    |
 
 `pnpm --filter @unorma/api build` bundles the API into `apps/api/dist/`, prints the bundle sizes and fails
 when the code loaded at cold start goes over its size budget.
+
+The `db-*` commands read `DEV_DATABASE_URL` from the root `.env`: the `dev` branch in Neon, or a local container:
+
+```sh
+docker run -d --name unorma-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:5432:5432 pgvector/pgvector:0.8.7-pg18
+# DEV_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres
+```
 
 Each Python project (`scripts/*`, `services/*`) is its own uv project. Inside its folder:
 
@@ -71,7 +82,7 @@ apps/
 packages/
   shared/              Zod schemas, shared types and constants                   set up
   rules/               Deterministic check engine (pure functions)               stub
-  db/                  Postgres schema, migrations, client                       stub
+  db/                  Postgres schema, migrations, seed                         set up
 services/              Python
   agent/               LangGraph agent that watches for changes in the law       planned (README only)
   rag/                 RAG over legal texts, with links to articles              planned (README only)
@@ -95,6 +106,7 @@ apps import their TypeScript sources through the workspace.
 in the repo root (ignored by git) and fill it in. Where each app looks for it:
 
 - **API** (`pnpm dev-api`): loads the root `.env` (`--env-file-if-exists=../../.env`); runs without it.
+- **Database** (`pnpm db-*`): the root `.env` too.
 - **Web** (Next.js): reads `.env*` only from its own folder, so put its variables in `apps/web/.env.local`.
 - **Python projects**: no `config.py` yet; when added, it reads a `.env` in the project's own folder
   through pydantic-settings.
