@@ -13,3 +13,4 @@ export async function connect(databaseUrl: string | undefined) {
 }
 
 export type Db = Awaited<ReturnType<typeof connect>>["db"];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

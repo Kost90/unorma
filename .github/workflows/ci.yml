@@ -75,6 +75,7 @@ jobs:
               - "scripts/**"
               - "services/**"
               - "fixtures/**"
+              - "packages/shared/data/**"
               - ".github/workflows/ci.yml"
             terraform:
               - "infra/**"
@@ -259,6 +260,10 @@ jobs:
       # The second run checks that the seed can be repeated.
       - name: Seed twice
         run: pnpm db-seed && pnpm db-seed
+
+      # After the seed, so that it also has to update existing rows.
+      - name: Import the classifier twice
+        run: pnpm db-import && pnpm db-import
 
       - name: Test the constraints
         run: pnpm db-test

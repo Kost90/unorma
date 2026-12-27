@@ -13,6 +13,7 @@
     "db-generate": "pnpm --filter @unorma/db generate",
     "db-migrate": "pnpm --filter @unorma/db migrate",
     "db-seed": "pnpm --filter @unorma/db seed",
+    "db-import": "pnpm --filter @unorma/db import-classifier",
     "db-test": "pnpm --filter @unorma/db test:db",
     "lint": "biome check . && pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",

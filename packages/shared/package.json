@@ -7,7 +7,8 @@
   "exports": {
     ".": "./index.ts",
     "./schemas": "./schemas/index.ts",
-    "./constants": "./constants/index.ts"
+    "./constants": "./constants/index.ts",
+    "./data/classifier.json": "./data/classifier.json"
   },
   "scripts": {
     "lint": "biome check .",

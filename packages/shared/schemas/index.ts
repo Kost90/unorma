@@ -1,4 +1,5 @@
 export * from "./check";
+export * from "./classifier";
 export * from "./edr";
 export * from "./errors";
 export * from "./health";
