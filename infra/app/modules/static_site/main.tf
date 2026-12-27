@@ -1,5 +1,3 @@
-# A private S3 bucket served only through CloudFront (Origin Access Control).
-
 resource "aws_s3_bucket" "site" {
   bucket = var.bucket_name
 }

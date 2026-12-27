@@ -1,4 +1,3 @@
-// Fills the dev database with a few rows per table. Safe to run again: existing rows stay as they are.
 // The codes are real; the rules, people and addresses are made up.
 import type { SingleTaxRuleParams } from "@unorma/shared/schemas";
 import { connect } from "./client";

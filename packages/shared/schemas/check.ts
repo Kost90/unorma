@@ -4,7 +4,6 @@ import { EntityType, KvedCode, NaceCode, TaxGroup } from "./primitives";
 
 // TODO(owner): review the check request and report contract (draft).
 
-/** An old code together with the new codes the user picked for it. */
 export const CodeSelection = z.object({
   kvedCode: KvedCode,
   naceCodes: z.array(NaceCode).check(z.minLength(1)),
@@ -21,7 +20,6 @@ export type CheckRequest = z.infer<typeof CheckRequest>;
 export const CheckStatus = z.enum(CHECK_STATUSES);
 export type CheckStatus = z.infer<typeof CheckStatus>;
 
-/** A link to the article of law a reason is based on. */
 export const LegalRef = z.object({
   title: z.string(),
   url: z.url(),

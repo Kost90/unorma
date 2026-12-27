@@ -17,21 +17,13 @@ import { literals, oneOf } from "./checks";
 import { naceCodes } from "./classifier";
 
 /**
- * Legal rules, one row per version. When the law changes, set `valid_to` on the open version and
- * insert the next one with its own codes. Never delete or rewrite an old version: past reports are
- * explained by it.
- *
- * When a version was wrong from the start, set `superseded_at` on it and insert the corrected one as
- * the next version, with any dates. Queries that pick the rules for a check must skip superseded rows.
- *
- * Other versions of one rule never overlap in time: the exclusion constraint
- * `legal_rules_versions_do_not_overlap`. Drizzle cannot describe it, so it exists only in the SQL of
- * migration 0002.
+ * Queries that pick the rules for a check must skip rows with `superseded_at`.
+ * The exclusion constraint `legal_rules_versions_do_not_overlap` exists only in the SQL of migration
+ * 0002: Drizzle cannot describe it.
  */
 export const legalRules = pgTable(
   "legal_rules",
   {
-    /** This version of the rule. */
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
     /** The rule itself, the same in all its versions, e.g. "single-tax.real-estate-agents". */
     ruleId: text("rule_id").notNull(),
@@ -41,15 +33,12 @@ export const legalRules = pgTable(
     /** Conditions of the topic. Not checked by Postgres: parse them with the topic's Zod schema. */
     params: jsonb("params").$type<unknown>().notNull(),
     title: text("title").notNull(),
-    /** Text for the user, in Ukrainian. */
     message: text("message").notNull(),
     legalTitle: text("legal_title").notNull(),
     legalUrl: text("legal_url").notNull(),
-    /** First day the version applies. */
     validFrom: date("valid_from").notNull(),
     /** Last day the version applies; null while it has no end date. */
     validTo: date("valid_to"),
-    /** When the version was found to be wrong and replaced; null for a correct one. */
     supersededAt: timestamp("superseded_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -67,7 +56,7 @@ export const legalRules = pgTable(
   ],
 );
 
-/** The codes a version of a rule is about. A code of an upper level covers every class below it. */
+/** A code of an upper level covers every class below it. */
 export const legalRuleNaceCodes = pgTable(
   "legal_rule_nace_codes",
   {

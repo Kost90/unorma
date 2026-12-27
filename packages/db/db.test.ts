@@ -1,10 +1,12 @@
-// Runs against a migrated and seeded dev database: `pnpm db-migrate && pnpm db-seed && pnpm db-test`.
 // Every write is rolled back.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { and, count, eq, gte, isNull, lte, or } from "drizzle-orm";
-import { connect, type Db } from "./client";
+import classifierJson from "@unorma/shared/data/classifier.json" with { type: "json" };
+import { Classifier } from "@unorma/shared/schemas";
+import { and, count, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { connect, type Tx } from "./client";
 import { config } from "./config";
+import { loadClassifier } from "./load-classifier";
 import {
   EMBEDDING_DIMENSIONS,
   kvedCodes,
@@ -19,10 +21,8 @@ import {
 const { client, db } = await connect(config.devDatabaseUrl);
 after(() => client.end());
 
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 class Rollback extends Error {}
 
-/** Runs the writes and undoes them. Fails if the database rejects one of them. */
 async function accepts(write: (tx: Tx) => Promise<unknown>) {
   await assert.rejects(
     db.transaction(async (tx) => {
@@ -33,7 +33,6 @@ async function accepts(write: (tx: Tx) => Promise<unknown>) {
   );
 }
 
-/** Checks that the database rejects the write with this SQLSTATE and, if given, constraint. */
 async function rejects(write: (tx: Tx) => Promise<unknown>, code: string, constraint?: string) {
   await assert.rejects(
     db.transaction(async (tx) => {
@@ -100,7 +99,9 @@ test("an old code finds its new codes and a new code finds its old ones", async 
     .select({ code: kvedNaceLinks.kvedCode })
     .from(kvedNaceLinks)
     .where(eq(kvedNaceLinks.naceCode, "01.13"));
-  assert.deepEqual(back.map((r) => r.code).sort(), ["01.13", "01.19"]);
+  // After the full import 01.28 is here too.
+  const backCodes = new Set(back.map((r) => r.code));
+  assert.ok(backCodes.has("01.13") && backCodes.has("01.19"));
 });
 
 test("the date query finds the version of the seeded rule that applies on a day", async () => {
@@ -185,6 +186,31 @@ test("embedding: takes 768 dimensions and no other size", async () => {
   assert.equal(EMBEDDING_DIMENSIONS, 768);
   await accepts(update(768));
   await rejects(update(1024), DATA_EXCEPTION);
+});
+
+test("import: keeps the embedding of a code, but not when its title changes", async () => {
+  const data = Classifier.parse(classifierJson);
+  await accepts(async (tx) => {
+    await loadClassifier(tx, data);
+    const embedding = Array.from({ length: EMBEDDING_DIMENSIONS }, () => 0.1);
+    const codes = ["01.11", "01.12"];
+    await tx.update(naceCodes).set({ embedding }).where(inArray(naceCodes.code, codes));
+    await tx.update(naceCodes).set({ title: "old" }).where(eq(naceCodes.code, "01.12"));
+    await loadClassifier(tx, data);
+    const rows = await tx
+      .select({ code: naceCodes.code, title: naceCodes.title, embedding: naceCodes.embedding })
+      .from(naceCodes)
+      .where(inArray(naceCodes.code, codes))
+      .orderBy(naceCodes.code);
+    assert.deepEqual(
+      rows.map((row) => [row.code, row.embedding !== null]),
+      [
+        ["01.11", true],
+        ["01.12", false],
+      ],
+    );
+    assert.equal(rows[1]?.title, "Вирощування рису");
+  });
 });
 
 test("rules: keeps one row per version, and versions do not overlap", async () => {

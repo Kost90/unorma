@@ -1,4 +1,3 @@
-/** HTTP paths of the API. Shared so web calls exactly the routes api serves. */
 export const API_ROUTES = {
   health: "/health",
   edrSearch: "/edr/search",
@@ -13,7 +12,6 @@ export type ApiRoute = (typeof API_ROUTES)[keyof typeof API_ROUTES];
 
 export const ENTITY_TYPES = ["fop", "tov"] as const;
 
-/** Single tax (єдиний податок) groups covered by the MVP. */
 export const SINGLE_TAX_GROUPS = [1, 2, 3] as const;
 
 // TODO(owner): review the domain values below (draft).
@@ -24,13 +22,12 @@ export const SINGLE_TAX_GROUPS = [1, 2, 3] as const;
  */
 export const LINK_KINDS = ["one-to-one", "many-to-one", "one-to-many", "many-to-many"] as const;
 
-/** How an old КВЕД-2010 code maps to NACE 2.1-UA. "not-found": the table has no row for the code. */
+/** "not-found": the table has no row for the code. */
 export const MAPPING_KINDS = [...LINK_KINDS, "not-found"] as const;
 
-/** Levels of the NACE 2.1-UA hierarchy, from "A" to "01.11". */
 export const NACE_LEVELS = ["section", "division", "group", "class"] as const;
 
-/** What a legal rule is about. Each topic has its own schema for the rule's `params`. */
+/** Each topic has its own schema for the rule's `params`. */
 export const RULE_TOPICS = ["single_tax"] as const;
 
 /**
@@ -39,10 +36,8 @@ export const RULE_TOPICS = ["single_tax"] as const;
  */
 export const RULE_EFFECTS = ["blocked", "warning", "allowed"] as const;
 
-/** Status of a code (and of the whole report) after the check. */
 export const CHECK_STATUSES = ["ok", "warning", "blocked"] as const;
 
-/** The report's action plan has 3 stages. */
 export const ACTION_PLAN_STAGES = [1, 2, 3] as const;
 
 export const SUBSCRIPTION_CHANNELS = ["email", "telegram"] as const;
@@ -50,7 +45,6 @@ export const SUBSCRIPTION_CHANNELS = ["email", "telegram"] as const;
 /** "pending": the subscriber has not confirmed yet (for Telegram, has not opened the bot). */
 export const SUBSCRIPTION_STATUSES = ["pending", "active", "unsubscribed"] as const;
 
-/** Machine-readable `error.code` values of the API error envelope. */
 export const API_ERROR_CODES = {
   validation: "validation_error",
   notFound: "not_found",
@@ -62,6 +56,5 @@ export const API_ERROR_CODES = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];
 
-/** Upper bound on codes in one mapping or check request. */
 // TODO(owner): pick the real limit.
 export const MAX_CODES_PER_REQUEST = 100;

@@ -1,4 +1,3 @@
-# A table with a generic composite key: PK groups items, SK orders them inside the group.
 # Point-in-time recovery is paid and stays off (the default).
 resource "aws_dynamodb_table" "this" {
   name           = var.name

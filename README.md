@@ -44,7 +44,11 @@ The API and the web app run without environment variables; the API picks up a ro
 | `pnpm db-generate` | Write a migration for the changes in `packages/db/schema`       |
 | `pnpm db-migrate`  | Apply the migrations to the dev database                        |
 | `pnpm db-seed`     | Add a few test rows to every table of the dev database          |
+| `pnpm db-import`   | Load the КВЕД and NACE codes and their links into dev (*)       |
 | `pnpm db-test`     | Test the constraints on the migrated and seeded dev database    |
+
+(*) Like `db-migrate`, it goes to production instead when `MIGRATION_DATABASE_URL` is set in the shell. The first line of
+the output names the variable that was used.
 
 `pnpm --filter @unorma/api build` bundles the API into `apps/api/dist/`, prints the bundle sizes and fails
 when the code loaded at cold start goes over its size budget.
@@ -88,7 +92,7 @@ services/              Python
   rag/                 RAG over legal texts, with links to articles              planned (README only)
 scripts/               Python
   edr-import/          Weekly load of ЄДР open data into DynamoDB                uv project, stub main()
-  kved-table-parser/   Держстат correspondence table → Postgres + static JSON    planned
+  kved-table-parser/   Держстат files → packages/shared/data/classifier.json     set up
 fixtures/              Shared JSON fixtures for Python and TS tests              planned
 evals/                 Evals for the AI features                                 planned
 infra/                 Terraform

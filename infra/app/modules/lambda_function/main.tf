@@ -1,5 +1,3 @@
-# A Node.js function on arm64 with its own role, log group and Function URL.
-
 data "archive_file" "code" {
   type             = "zip"
   source_dir       = var.source_dir

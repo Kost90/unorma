@@ -1,4 +1,3 @@
-// Applies the pending migrations to dev, or to MIGRATION_DATABASE_URL when it is set.
 import { sql } from "drizzle-orm";
 import { type MigrationMeta, readMigrationFiles } from "drizzle-orm/migrator";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -33,7 +32,6 @@ try {
   await client.end();
 }
 
-/** Hashes of the applied migrations and the date of the last one; nothing on a new database. */
 async function readApplied(db: Db): Promise<{ hashes: Set<unknown>; lastDate: number }> {
   const table = await db.execute(sql`select to_regclass('drizzle.__drizzle_migrations') as name`);
   if (!table.rows[0]?.["name"]) return { hashes: new Set(), lastDate: Number.NEGATIVE_INFINITY };

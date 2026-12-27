@@ -1,12 +1,7 @@
-// Bundles the API into one Lambda (`dist/handler.mjs`, handler `handler.handler`) that is as small
-// as possible: a smaller main chunk means a faster cold start.
 import { rm } from "node:fs/promises";
 import { analyzeMetafile, build } from "esbuild";
 
-/**
- * Fail the build when the code loaded at cold start (the entry plus every chunk it imports
- * statically) grows past this, so bundle bloat is seen in review.
- */
+/** Budget for the code loaded at cold start: the entry plus its static imports. */
 const MAX_ENTRY_BYTES = 100 * 1024;
 const ENTRY = "handler.ts";
 const OUT_DIR = "dist";
@@ -21,12 +16,11 @@ const result = await build({
   outExtension: { ".js": ".mjs" },
   chunkNames: "chunks/[name]-[hash]",
   bundle: true,
-  // Code behind `await import()` goes to its own chunk and is loaded only when a route needs it.
   splitting: true,
   platform: "node",
   target: "node24",
   format: "esm",
-  // Prefer the ESM builds of dependencies: they tree-shake, CJS builds do not.
+  // ESM builds tree-shake, CJS builds do not.
   mainFields: ["module", "main"],
   minify: true,
   treeShaking: true,
@@ -40,8 +34,7 @@ const result = await build({
   },
   // The nodejs24.x runtime ships AWS SDK v3.
   external: ["@aws-sdk/*"],
-  // Kept next to the bundle for debugging, not deployed. Do not enable --enable-source-maps
-  // in the Lambda: it slows down the cold start.
+  // Not deployed. Do not set --enable-source-maps in the Lambda: it slows down the cold start.
   sourcemap: "external",
   metafile: true,
   logLevel: "warning",
@@ -55,7 +48,6 @@ if (entryPath === undefined) {
   throw new Error(`No output found for ${ENTRY}`);
 }
 
-/** Output files loaded at cold start: the entry and, transitively, its static imports. */
 const coldStart = new Set<string>();
 const visit = (path: string) => {
   if (coldStart.has(path)) return;

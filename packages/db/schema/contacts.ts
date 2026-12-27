@@ -4,7 +4,6 @@ import { sql } from "drizzle-orm";
 import { bigint, check, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { oneOf } from "./checks";
 
-/** Requests for help from a lawyer. */
 export const leads = pgTable(
   "leads",
   {
@@ -13,7 +12,6 @@ export const leads = pgTable(
     phone: text("phone"),
     email: text("email"),
     message: text("message"),
-    /** When the person agreed to the processing of personal data. */
     consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -2,7 +2,6 @@ import { API_ERROR_CODES, type ApiError, type ApiErrorCode } from "@unorma/share
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-/** Builds the shared `ApiError` envelope. Every non-2xx response goes through here. */
 export function errorResponse(
   c: Context,
   status: ContentfulStatusCode,
@@ -14,16 +13,13 @@ export function errorResponse(
   return c.json(body, status);
 }
 
-/** Placeholder for routes whose business logic is not written yet. */
 export function notImplemented(c: Context) {
   return errorResponse(c, 501, API_ERROR_CODES.notImplemented, "Ще не реалізовано");
 }
 
 /**
- * An error as text that is safe to log: names, stack frames and, for Postgres errors, the code, table,
- * column and constraint.
- * Never the messages: Drizzle puts the query parameters (name, phone, email) into them, and Postgres
- * and JSON.parse quote the input.
+ * Text that is safe to log. Never includes messages: Drizzle puts the query parameters (personal data)
+ * into them, and Postgres and JSON.parse quote the input.
  */
 export function describeError(err: unknown): string {
   const lines: string[] = [];

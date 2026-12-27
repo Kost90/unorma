@@ -1,4 +1,3 @@
-# The bucket that holds the Terraform state of every stack in infra/, including this one.
 resource "aws_s3_bucket" "state" {
   # Keep in sync with the backend.tf of every stack.
   bucket = "unorma-tfstate-117070723012"
