@@ -1,6 +1,5 @@
+import { PostgresUrl } from "@unorma/shared";
 import * as z from "zod/mini";
-
-const PostgresUrl = z.url({ protocol: /^postgres(ql)?$/, hostname: /./ });
 
 const EnvSchema = z.object({
   /** The dev branch in Neon, or a local Postgres. The seed and the tests use only this one. */

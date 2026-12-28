@@ -29,8 +29,8 @@ pnpm dev-api      # API on http://localhost:8787 (tsx watch)
 pnpm dev-web      # web app on http://localhost:3000 (Next.js)
 ```
 
-The API and the web app run without environment variables; the API picks up a root `.env` if there is one. The
-`db-*` commands need `DEV_DATABASE_URL` (see [Environment variables](#environment-variables)).
+The web app runs without environment variables. The API and the `db-*` commands need
+`DEV_DATABASE_URL` in the root `.env` (see [Environment variables](#environment-variables)).
 
 ## Commands
 
@@ -110,7 +110,7 @@ apps import their TypeScript sources through the workspace.
 [.env.example](.env.example) lists every variable name the code reads, without values. Copy it to `.env`
 in the repo root (ignored by git) and fill it in. Where each app looks for it:
 
-- **API** (`pnpm dev-api`): loads the root `.env` (`--env-file-if-exists=../../.env`); runs without it.
+- **API** (`pnpm dev-api`): loads the root `.env` (`--env-file-if-exists=../../.env`); needs `DEV_DATABASE_URL`.
 - **Database** (`pnpm db-*`): the root `.env` too.
 - **Web** (Next.js): reads `.env*` only from its own folder, so put its variables in `apps/web/.env.local`.
 - **Python projects**: no `config.py` yet; when added, it reads a `.env` in the project's own folder
