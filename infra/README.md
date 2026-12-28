@@ -108,7 +108,20 @@ aws ssm describe-parameters --region eu-central-1 \
 ```
 
 To add a secret, create the parameter and add its name to `secret_parameters` in `envs/prod/main.tf`,
-then plan and apply.
+then plan and apply. For the API to read it, also add the key to `SecretsSchema` in `apps/api/load-config.ts`.
+
+The API reads the keys of `SecretsSchema` (only `DATABASE_URL` so far) once per cold start. Create their parameters
+before the deploy: if one is missing or invalid, the whole API fails to start, `/health` included, and the log
+names the key. Running instances keep the old value after a parameter changes.
+
+After changing a value, replace the running instances. Terraform does not see the new value, so a deploy of the same
+commit changes nothing. Build and plan as in "Daily use", but add a suffix to the version, then apply:
+
+```sh
+terraform plan -var "app_version=$(git rev-parse --short HEAD)-r1" -out=app.tfplan
+```
+
+For the next change on the same commit use `-r2`, and so on. `GET /health` shows the version that is running.
 
 The database URL is the pooled connection string of the Neon branch `main` (`-pooler` in the host): the Lambda
 opens many short connections.
