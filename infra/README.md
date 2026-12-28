@@ -124,13 +124,14 @@ Remove-Item Env:MIGRATION_DATABASE_URL
 ```
 
 The first line takes the URL from Parameter Store and makes it a direct one, which migrations need. The value
-stays out of the shell history. Do not skip the last line: until the variable is gone, `pnpm db-migrate` and
-`pnpm db-import` in this window go to production without asking. Check the output: it must say
+stays out of the shell history. Do not skip the last line: until the variable is gone, `pnpm db-migrate`,
+`pnpm db-import` and `pnpm db-import-rules` in this window go to production without asking. Check the output: it must say
 `(MIGRATION_DATABASE_URL)`. If it says `(DEV_DATABASE_URL)`, the first line failed, most often because the AWS
 session has expired, and the command went to `dev`.
 
 To load the КВЕД and NACE codes, run `pnpm db-import` in the same way, after the migration and after a run on `dev`. It
-prints the same source name.
+prints the same source name. Then load the single-tax rules with `pnpm db-import-rules`, also after a run on `dev`. A version
+that is already loaded cannot be edited: you can only set its `validTo` or replace it with a new version.
 
 ## Destroy
 

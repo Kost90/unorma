@@ -34,18 +34,19 @@ The API and the web app run without environment variables; the API picks up a ro
 
 ## Commands
 
-| Command            | What it does                                                    |
-| ------------------ | --------------------------------------------------------------- |
-| `pnpm lint`        | `biome check .` on the whole repo, then `lint` in every package |
-| `pnpm format`      | `biome check --write .`: format, sort imports, safe fixes       |
-| `pnpm typecheck`   | `typecheck` (tsc, no emit) in every package                     |
-| `pnpm test`        | `test` in every package that has one                            |
-| `pnpm build`       | `build` in every package that has one                           |
-| `pnpm db-generate` | Write a migration for the changes in `packages/db/schema`       |
-| `pnpm db-migrate`  | Apply the migrations to the dev database                        |
-| `pnpm db-seed`     | Add a few test rows to every table of the dev database          |
-| `pnpm db-import`   | Load the КВЕД and NACE codes and their links into dev (*)       |
-| `pnpm db-test`     | Test the constraints on the migrated and seeded dev database    |
+| Command                | What it does                                                    |
+| ---------------------- | --------------------------------------------------------------- |
+| `pnpm lint`            | `biome check .` on the whole repo, then `lint` in every package |
+| `pnpm format`          | `biome check --write .`: format, sort imports, safe fixes       |
+| `pnpm typecheck`       | `typecheck` (tsc, no emit) in every package                     |
+| `pnpm test`            | `test` in every package that has one                            |
+| `pnpm build`           | `build` in every package that has one                           |
+| `pnpm db-generate`     | Write a migration for the changes in `packages/db/schema`       |
+| `pnpm db-migrate`      | Apply the migrations to the dev database                        |
+| `pnpm db-seed`         | Add a few test rows to every table of the dev database          |
+| `pnpm db-import`       | Load the КВЕД and NACE codes and their links into dev (*)       |
+| `pnpm db-import-rules` | Load the single-tax rules into dev, after `db-import` (*)       |
+| `pnpm db-test`         | Test the constraints on the migrated and seeded dev database    |
 
 (*) Like `db-migrate`, it goes to production instead when `MIGRATION_DATABASE_URL` is set in the shell. The first line of
 the output names the variable that was used.

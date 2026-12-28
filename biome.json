@@ -13,7 +13,7 @@
       "!**/Unorma*.html",
       "!**/*.md",
       "!packages/db/migrations",
-      "!packages/shared/data"
+      "!packages/shared/data/classifier.json"
     ]
   },
   "formatter": {

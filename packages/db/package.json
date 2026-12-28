@@ -11,6 +11,8 @@
     "migrate": "tsx --env-file-if-exists=../../.env migrate.ts",
     "seed": "tsx --env-file-if-exists=../../.env seed.ts",
     "import-classifier": "tsx --env-file-if-exists=../../.env import-classifier.ts",
+    "import-legal-rules": "tsx --env-file-if-exists=../../.env import-legal-rules.ts",
+    "test": "tsx --test legal-rules.test.ts",
     "test:db": "tsx --env-file-if-exists=../../.env --test db.test.ts",
     "lint": "biome check .",
     "typecheck": "tsc"
