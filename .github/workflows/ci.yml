@@ -258,6 +258,10 @@ jobs:
       - name: Import the classifier twice
         run: pnpm db-import && pnpm db-import
 
+      # After the classifier: the rules refer to its codes.
+      - name: Import the legal rules twice
+        run: pnpm db-import-rules && pnpm db-import-rules
+
       - name: Test the constraints
         run: pnpm db-test
 

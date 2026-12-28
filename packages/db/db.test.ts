@@ -2,11 +2,13 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import classifierJson from "@unorma/shared/data/classifier.json" with { type: "json" };
-import { Classifier } from "@unorma/shared/schemas";
-import { and, count, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import rulesJson from "@unorma/shared/data/single-tax-rules.json" with { type: "json" };
+import { Classifier, type LegalRule, LegalRules } from "@unorma/shared/schemas";
+import { and, count, eq, gte, inArray, isNull, like, lte, notLike, or } from "drizzle-orm";
 import { connect, type Tx } from "./client";
 import { config } from "./config";
 import { loadClassifier } from "./load-classifier";
+import { loadLegalRules } from "./load-legal-rules";
 import {
   EMBEDDING_DIMENSIONS,
   kvedCodes,
@@ -262,6 +264,160 @@ test("rules: a superseded version makes room for a corrected one with the same d
     EXCLUSION,
     "legal_rules_versions_do_not_overlap",
   );
+});
+
+// Starts without the loaded rules: dev can have other versions of them than the file on this branch.
+async function withImportedRules(
+  check: (tx: Tx, load: (...versions: LegalRule[]) => ReturnType<typeof loadLegalRules>) => unknown,
+) {
+  const { rules } = LegalRules.parse(rulesJson);
+  await accepts(async (tx) => {
+    const loaded = tx
+      .select({ id: legalRules.id })
+      .from(legalRules)
+      .where(notLike(legalRules.ruleId, "dev.%"));
+    await tx.delete(legalRuleNaceCodes).where(inArray(legalRuleNaceCodes.legalRuleId, loaded));
+    await tx.delete(legalRules).where(notLike(legalRules.ruleId, "dev.%"));
+    await loadClassifier(tx, Classifier.parse(classifierJson));
+    await check(tx, (...versions) => loadLegalRules(tx, [...rules, ...versions]));
+  });
+}
+
+const fileRule: LegalRule = {
+  ruleId: "test.imported",
+  version: 1,
+  topic: "single_tax",
+  entityTypes: ["fop", "tov"],
+  params: { taxGroups: [1, 2] },
+  title: "t",
+  message: "m",
+  legalTitle: "l",
+  legalUrl: "https://example.com",
+  validFrom: "2027-01-01",
+  validTo: null,
+  codes: [
+    { naceCode: "01.11", effect: "blocked" },
+    { naceCode: "01.12", effect: "warning", condition: "c" },
+  ],
+};
+
+const key = (version: number) => `${fileRule.ruleId}@${version}`;
+
+const importedVersions = (tx: Tx) =>
+  tx
+    .select({
+      version: legalRules.version,
+      validTo: legalRules.validTo,
+      supersededAt: legalRules.supersededAt,
+    })
+    .from(legalRules)
+    .where(eq(legalRules.ruleId, fileRule.ruleId))
+    .orderBy(legalRules.version);
+
+test("rules import: a second run changes nothing and leaves the seeded rules alone", async () => {
+  await withImportedRules(async (tx, load) => {
+    const devRules = () =>
+      tx.select().from(legalRules).where(like(legalRules.ruleId, "dev.%")).orderBy(legalRules.id);
+    const before = await devRules();
+    await load(fileRule);
+    const total = LegalRules.parse(rulesJson).rules.length + 1;
+    assert.deepEqual(await load(fileRule), {
+      inserted: [],
+      closed: [],
+      superseded: [],
+      unchanged: total,
+    });
+    assert.ok(before.length > 0);
+    assert.deepEqual(await devRules(), before);
+  });
+});
+
+test("rules import: refuses to change, reopen or lose a loaded version", async () => {
+  await withImportedRules(async (tx, load) => {
+    const closed = { ...fileRule, validTo: "2027-06-30" };
+    await load(closed);
+    const [first, ...rest] = fileRule.codes;
+    assert.ok(first);
+    for (const changed of [
+      { ...closed, title: "other" },
+      { ...closed, message: "other" },
+      { ...closed, legalTitle: "other" },
+      { ...closed, legalUrl: "https://example.com/other" },
+      { ...closed, entityTypes: ["fop" as const] },
+      { ...closed, validFrom: "2027-01-02" },
+      { ...closed, codes: [{ ...first, effect: "allowed" as const }, ...rest] },
+      { ...closed, params: { taxGroups: [1 as const] } },
+      { ...closed, codes: rest },
+      { ...closed, codes: [{ ...first, condition: "new" }, ...rest] },
+      { ...closed, validTo: "2027-07-31" },
+      fileRule,
+    ]) {
+      await assert.rejects(load(changed), /already loaded with other content/);
+    }
+    await assert.rejects(load(), /neither it nor newer versions/);
+    assert.deepEqual(await importedVersions(tx), [
+      { version: 1, validTo: "2027-06-30", supersededAt: null },
+    ]);
+  });
+});
+
+test("rules import: closes a version and adds the next one", async () => {
+  await withImportedRules(async (tx, load) => {
+    await load(fileRule);
+    const next = { ...fileRule, version: 2, validFrom: "2027-07-01" };
+    const result = await load({ ...fileRule, validTo: "2027-06-30" }, next);
+    assert.deepEqual([result.closed, result.inserted, result.superseded], [[key(1)], [key(2)], []]);
+    assert.deepEqual(await importedVersions(tx), [
+      { version: 1, validTo: "2027-06-30", supersededAt: null },
+      { version: 2, validTo: null, supersededAt: null },
+    ]);
+  });
+});
+
+test("rules import: a version replaced in the file is superseded and cannot come back", async () => {
+  await withImportedRules(async (tx, load) => {
+    await load(fileRule);
+    const corrected = { ...fileRule, version: 2, message: "corrected" };
+    const result = await load(corrected);
+    assert.deepEqual([result.closed, result.inserted, result.superseded], [[], [key(2)], [key(1)]]);
+    const versions = await importedVersions(tx);
+    assert.deepEqual(
+      versions.map((row) => [row.version, row.supersededAt !== null]),
+      [
+        [1, true],
+        [2, false],
+      ],
+    );
+    assert.equal((await load(corrected)).superseded.length, 0);
+    await assert.rejects(load(fileRule, corrected), /is superseded/);
+  });
+});
+
+test("rules import: refuses to drop a version when some of its dates stay without a rule", async () => {
+  await withImportedRules(async (_tx, load) => {
+    await load(fileRule);
+    const next = { ...fileRule, version: 2, validFrom: "2027-07-01" };
+    // The law changed, and v1 was edited into v2 instead of being closed.
+    await assert.rejects(load(next), /for all its dates/);
+    const closed = { ...fileRule, validTo: "2027-06-30" };
+    await load(closed, next);
+    // A clean-up of the history.
+    await assert.rejects(load(next), /for all its dates/);
+    const gap = { ...closed, version: 3, validTo: "2027-06-29" };
+    await assert.rejects(load(gap, next), /for all its dates/);
+    const parts = [
+      { ...closed, version: 3, validTo: "2027-03-31" },
+      { ...closed, version: 4, validFrom: "2027-04-01" },
+    ];
+    assert.deepEqual((await load(...parts, next)).superseded, [key(1)]);
+  });
+});
+
+test("rules import: names the missing codes when the classifier is not loaded", async () => {
+  await withImportedRules(async (_tx, load) => {
+    const unknown = { ...fileRule, codes: [{ naceCode: "99.99", effect: "blocked" as const }] };
+    await assert.rejects(load(unknown), /99\.99: run `pnpm db-import` first/);
+  });
 });
 
 test("rules: rejects a wrong period, an empty entity list and a link without a scheme", async () => {

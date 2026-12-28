@@ -14,6 +14,7 @@
     "db-migrate": "pnpm --filter @unorma/db migrate",
     "db-seed": "pnpm --filter @unorma/db seed",
     "db-import": "pnpm --filter @unorma/db import-classifier",
+    "db-import-rules": "pnpm --filter @unorma/db import-legal-rules",
     "db-test": "pnpm --filter @unorma/db test:db",
     "lint": "biome check . && pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
