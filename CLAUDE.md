@@ -205,7 +205,7 @@ pnpm format            # biome check --write . (format, sort imports, safe fixes
 pnpm typecheck         # `typecheck` (tsc) in every package
 pnpm test              # `test` in every package that has one
 pnpm build             # `build` in every package that has one
-pnpm dev-api           # local API on http://localhost:8787 (tsx watch, needs DEV_DATABASE_URL in the root .env)
+pnpm dev-api           # local API on http://localhost:8787 (tsx watch, needs DEV_DATABASE_URL and TURNSTILE_SECRET_KEY in the root .env)
 pnpm dev-web           # Next.js on http://localhost:3000
 pnpm db-generate       # write a migration for the changes in packages/db/schema (no database needed)
 pnpm db-migrate        # apply migrations to DEV_DATABASE_URL (MIGRATION_DATABASE_URL wins if set)

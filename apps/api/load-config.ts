@@ -7,6 +7,7 @@ type FetchParameters = (names: string[]) => Promise<ReadonlyMap<string, string>>
 /** In the Lambda, <KEY>_PARAM holds the Parameter Store name of each key. Locally <KEY> holds the value. */
 const SecretsSchema = z.object({
   DATABASE_URL: PostgresUrl,
+  TURNSTILE_SECRET_KEY: z.string().check(z.minLength(1)),
 });
 
 /** Keys with another name in .env. DATABASE_URL itself is ignored, so a production URL cannot get in by mistake. */
@@ -17,6 +18,8 @@ const LOCAL_NAMES: Readonly<Record<string, string>> = {
 const ConfigSchema = z.extend(SecretsSchema, {
   APP_VERSION: z._default(z.string().check(z.minLength(1)), "dev"),
 });
+
+export type Config = Awaited<ReturnType<typeof loadConfig>>;
 
 export async function loadConfig(env: Env, fetchParameters: FetchParameters) {
   const sources = Object.keys(SecretsSchema.shape).map((key) => {
@@ -47,5 +50,6 @@ export async function loadConfig(env: Env, fetchParameters: FetchParameters) {
   return {
     appVersion: parsed.data.APP_VERSION,
     databaseUrl: parsed.data.DATABASE_URL,
+    turnstileSecretKey: parsed.data.TURNSTILE_SECRET_KEY,
   } as const;
 }

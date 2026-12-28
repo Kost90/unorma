@@ -10,6 +10,9 @@ export const API_ROUTES = {
 
 export type ApiRoute = (typeof API_ROUTES)[keyof typeof API_ROUTES];
 
+/** Carries the token of the Turnstile widget to the routes that check for bots. */
+export const TURNSTILE_HEADER = "X-Turnstile-Token";
+
 export const ENTITY_TYPES = ["fop", "tov"] as const;
 
 export const SINGLE_TAX_GROUPS = [1, 2, 3] as const;
@@ -52,6 +55,12 @@ export const API_ERROR_CODES = {
   rejected: "request_rejected",
   notImplemented: "not_implemented",
   internal: "internal_error",
+  /** Too many requests from one IP. */
+  rateLimited: "rate_limited",
+  /** The Turnstile token is missing, wrong, expired or already used. The client needs a new one. */
+  botCheckFailed: "bot_check_failed",
+  /** Turnstile did not answer or rejected our key. */
+  botCheckUnavailable: "bot_check_unavailable",
 } as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];

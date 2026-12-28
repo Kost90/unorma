@@ -50,7 +50,8 @@ After a provider upgrade (`terraform init -upgrade`), record the checksums for m
 terraform providers lock -platform=darwin_arm64 -platform=linux_amd64
 ```
 
-The API URL is public and has no per-IP limit yet.
+The API URL is public. The API limits requests per IP, but each running instance counts on its own, so the limit only
+slows down a single client. "Lambda concurrency" below explains what caps the cost.
 
 ## Upload the site
 
@@ -96,6 +97,7 @@ them with `data "aws_ssm_parameter"`: the values would end up in the state.
 | `/unorma/prod/database-url`            | `DATABASE_URL_PARAM`               |
 | `/unorma/prod/telegram-bot-token`      | `TELEGRAM_BOT_TOKEN_PARAM`         |
 | `/unorma/prod/telegram-webhook-secret` | `TELEGRAM_WEBHOOK_SECRET_PARAM`    |
+| `/unorma/prod/turnstile-secret-key`    | `TURNSTILE_SECRET_KEY_PARAM`       |
 
 Create each one in the console (Systems Manager, Parameter Store), so that the value stays out of the shell
 history: tier Standard, type SecureString, the default key `alias/aws/ssm`. With another key the role would
@@ -110,7 +112,7 @@ aws ssm describe-parameters --region eu-central-1 \
 To add a secret, create the parameter and add its name to `secret_parameters` in `envs/prod/main.tf`,
 then plan and apply. For the API to read it, also add the key to `SecretsSchema` in `apps/api/load-config.ts`.
 
-The API reads the keys of `SecretsSchema` (only `DATABASE_URL` so far) once per cold start. Create their parameters
+The API reads the keys of `SecretsSchema` (`DATABASE_URL` and `TURNSTILE_SECRET_KEY` so far) once per cold start. Create their parameters
 before the deploy: if one is missing or invalid, the whole API fails to start, `/health` included, and the log
 names the key. Running instances keep the old value after a parameter changes.
 
@@ -187,8 +189,10 @@ everything.
 
 ## Lambda concurrency
 
-The account quota is 10 parallel executions, so nothing can be reserved: AWS rejects it. After the quota is
-raised, set `api_reserved_concurrency` in `envs/prod/variables.tf`. To ask for the increase:
+The number of parallel executions caps the Lambda bill under a flood of requests: AWS answers the rest with 429 without
+running the code. The account quota is 10, and for now it is that cap; nothing can be reserved, AWS rejects it. A higher
+quota removes the cap, so set `api_reserved_concurrency` in `envs/prod/variables.tf` and apply as soon as the quota is
+raised. To ask for the increase:
 
 ```sh
 aws service-quotas request-service-quota-increase --region eu-central-1 \

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env dev.ts",
     "build": "node build.ts",
-    "test": "tsx --test errors.test.ts load-config.test.ts parameters.test.ts",
+    "test": "tsx --test app.test.ts errors.test.ts load-config.test.ts middleware.test.ts parameters.test.ts",
     "lint": "biome check .",
     "typecheck": "tsc"
   },
