@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { LINK_KINDS, NACE_LEVELS } from "../constants";
-import { KvedCode, NaceCode } from "./primitives";
+import { AnyNaceCode, KvedCode, NaceCode } from "./primitives";
 
 const Title = z.string().check(z.minLength(1));
 
@@ -10,7 +10,7 @@ export const Classifier = z.strictObject({
   /** All four levels, a parent always before its children. */
   naceCodes: z.array(
     z.strictObject({
-      code: z.string().check(z.regex(/^([A-Z]|\d{2}(\.\d{1,2})?)$/)),
+      code: AnyNaceCode,
       level: z.enum(NACE_LEVELS),
       parentCode: z.nullable(z.string()),
       title: Title,

@@ -8,6 +8,10 @@ export type KvedCode = z.infer<typeof KvedCode>;
 export const NaceCode = z.string().check(z.trim(), z.regex(/^\d{2}\.\d{2}$/));
 export type NaceCode = z.infer<typeof NaceCode>;
 
+/** A code of any level, from a section ("A") to a class ("01.11"). */
+export const AnyNaceCode = z.string().check(z.regex(/^([A-Z]|\d{2}(\.\d{1,2})?)$/));
+export type AnyNaceCode = z.infer<typeof AnyNaceCode>;
+
 export const Edrpou = z.string().check(z.trim(), z.regex(/^\d{8}$/));
 export type Edrpou = z.infer<typeof Edrpou>;
 
