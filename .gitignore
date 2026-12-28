@@ -40,6 +40,10 @@ override.tf.json
 
 # ЄДР dumps: personal data (ПІБ), never commit
 scripts/edr-import/data/
+UO.xml
+FOP.xml
+UO.zip
+FOP.zip
 
 # Python tests
 .pytest_cache/

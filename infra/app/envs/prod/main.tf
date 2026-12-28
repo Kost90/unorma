@@ -26,7 +26,8 @@ module "site" {
   bucket_name = "${local.name}-site-${data.aws_caller_identity.current.account_id}"
 }
 
-# A copy of the ЄДР. The key design is described in CLAUDE.md, "Data storage".
+# A copy of the ЄДР. Not used yet: the import is postponed (CLAUDE.md, "MVP scope").
+# The key design is described in CLAUDE.md, "Data storage".
 module "edr_table" {
   source = "../../modules/dynamodb_table"
 

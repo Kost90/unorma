@@ -1,12 +1,12 @@
 # edr-import
 
+**Postponed**, `main()` is a stub. The reason and when to come back to it: root `CLAUDE.md`, "MVP scope".
+
 Weekly job that downloads ЄДР open data (ФОП / ТОВ and their activities) and loads it into DynamoDB.
 The API searches this data by ПІБ or ЄДРПОУ for the web app. The key design is in the root `CLAUDE.md`,
 "Data storage".
 
 ПІБ and other ЄДР fields are personal data: never log them and never send them to third-party services.
-
-Not implemented yet: `main()` is a stub.
 
 ## Setup
 

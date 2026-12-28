@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 import { Edrpou, EntityType, KvedCode, text } from "./primitives";
 
-// TODO(owner): review the fields of the ЄДР search contract (draft).
+// TODO(owner), postponed (CLAUDE.md, "MVP scope"): review the fields of the ЄДР search contract (draft).
 
 /** Sent as a POST body so that ПІБ (personal data) never lands in URLs or access logs. */
 export const EdrSearchRequest = z.object({

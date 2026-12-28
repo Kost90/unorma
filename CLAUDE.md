@@ -6,6 +6,7 @@ The product UI is in Ukrainian. Copy and page sections follow the design in `Uno
 
 ## MVP scope
 
+- The user enters the КВЕД-2010 codes by hand.
 - Map old КВЕД-2010 codes to NACE 2.1-UA. When one old code splits into several new ones, show how many
   there are and let the user pick the ones that fit.
 - Check whether the user can stay on the single tax (єдиний податок, groups 1–3) with the chosen new codes
@@ -13,8 +14,6 @@ The product UI is in Ukrainian. Copy and page sections follow the design in `Uno
   picks it in the questionnaire.
 - When no new code is found for an old one, ask the AI to suggest codes. Answers are grounded in a RAG index
   of legal texts with links to the articles.
-- Find a ФОП / ТОВ in the ЄДР by ПІБ or ЄДРПОУ and pull in their activities. ЄДР open data is loaded into
-  DynamoDB and refreshed weekly.
 - The КВЕД-2010 → NACE 2.1-UA correspondence table lives in Postgres and is also exported as static JSON,
   so the web app can read it without calling the database.
 - A LangGraph agent watches for changes in the law and keeps the RAG index up to date.
@@ -22,6 +21,12 @@ The product UI is in Ukrainian. Copy and page sections follow the design in `Uno
   (Telegram / email).
 - **Out of scope for the MVP:** everything marked "Скоро" on the landing page (licences, military records,
   renewal reminders, construction checks, multi-client view for accountants).
+- **Postponed:** finding a ФОП / ТОВ in the ЄДР by ПІБ or ЄДРПОУ and pulling in their activities. Under martial law the
+  open data has no activities and no addresses (checked on 2026-12-28). Do not build the import or the search until
+  activity fields appear in `UO_schema.zip` and `FOP_schema.zip` of the
+  [data.gov.ua dataset](https://data.gov.ua/dataset/03cc1239-3988-4451-aa0d-aadb77448714), or the owner picks another
+  source. The design in `Unorma — лендинг.html` still shows this feature: leave the ЄДР search tab and the copy that
+  promises it (step 1, the FAQ answer on data sources) out of the landing page.
 
 ## Repository layout
 
@@ -41,9 +46,9 @@ services/              Python
   agent/               LangGraph agent that watches for changes in the law
   rag/                 RAG over legal texts, with links to articles
 scripts/               Python
-  edr-import/          Loads ЄДР open data into DynamoDB (weekly)
+  edr-import/          Postponed (see "MVP scope"): loads ЄДР open data into DynamoDB (weekly)
   kved-table-parser/   Parses the Держстат files into packages/shared/data/classifier.json
-fixtures/              Shared JSON fixtures (e.g. ПІБ normalization cases) used by Python and TS tests
+fixtures/              Shared JSON fixtures used by Python and TS tests (ПІБ normalization: postponed with the ЄДР)
 evals/                 Evals for the AI features (code suggestions, agent answers)
 infra/                 Terraform, one state per stack (`bootstrap`, `app/envs/prod`)
   bootstrap/           S3 bucket that holds the Terraform state
@@ -55,8 +60,9 @@ infra/                 Terraform, one state per stack (`bootstrap`, `app/envs/pr
 
 ## Data storage
 
-- **DynamoDB** (`unorma-prod-edr`): a copy of the whole ЄДР, legal entities and ФОП. Each item keeps only what
-  the check needs: name or ПІБ, status, КВЕД codes, oblast, registration date.
+- **DynamoDB** (`unorma-prod-edr`), postponed (see "MVP scope"), the table is not used yet: a copy of the whole ЄДР,
+  legal entities and ФОП. Each item keeps only what the check needs: name or ПІБ, status, КВЕД codes, oblast,
+  registration date.
 - **PostgreSQL** (Neon + pgvector): rules; the КВЕД-2010 → NACE 2.1-UA table; the NACE code list with vectors;
   leads and subscriptions; later the document chunks for RAG and the state of the LangGraph agent.
 
@@ -82,7 +88,7 @@ Postgres tables (`packages/db/schema/`):
 - `leads` and `subscriptions` hold personal data. Neon has two branches, `main` (production) and `dev`: never reset
   `dev` from `main`, it would copy that data.
 
-DynamoDB keys (strings `PK` and `SK`):
+DynamoDB keys (strings `PK` and `SK`). The ЄДР import and search are postponed; this design is kept for later:
 
 | Item         | PK                | SK                                |
 | ------------ | ----------------- | --------------------------------- |
