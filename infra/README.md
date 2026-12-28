@@ -167,6 +167,7 @@ next `apply` creates new URLs. Build the API first, as in "Daily use", then run 
 
 A later plan without `edr_deletion_protection` turns the protection on again.
 
+The rest of this section applies only once the ЄДР import exists; it is postponed (root `CLAUDE.md`, "MVP scope").
 The new table is empty, but the ЄДР import compares with its previous dump and would write only the differences.
 Before the next import delete the previous and any pending dump in `scripts/edr-import/data/`, so that it loads
 everything.
