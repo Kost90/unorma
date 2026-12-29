@@ -38,6 +38,14 @@ export const RULE_TOPICS = ["single_tax"] as const;
  */
 export const RULE_EFFECTS = ["blocked", "warning", "allowed"] as const;
 
+/** Why a rule limits a code. "partly-…": only the part of the activity named in the condition. */
+export const FINDING_REASONS = [
+  "forbidden",
+  "partly-forbidden",
+  "partly-allowed",
+  "not-in-allowed-list",
+] as const;
+
 export const CHECK_STATUSES = ["ok", "warning", "blocked"] as const;
 
 export const ACTION_PLAN_STAGES = [1, 2, 3] as const;

@@ -68,7 +68,7 @@ test("a rule for an upper level covers the class, and the most specific code win
     ],
   });
   assert.deepEqual(checkSingleTax(path, [mixed], fop1).findings, [
-    { ruleId: "test.rule", status: "warning", effect: "warning", condition: "c" },
+    { ruleId: "test.rule", status: "warning", reason: "partly-forbidden", condition: "c" },
   ]);
 });
 
@@ -80,15 +80,29 @@ test("the mapper applies a rule for any parent of the new code", () => {
   }
 });
 
-test("the effect tells a permitted part from a forbidden one", () => {
-  const { findings } = checkSingleTax(["47.11"], rules, fop1);
-  assert.deepEqual(
-    findings.map(({ ruleId, status, effect }) => [ruleId, status, effect]),
-    [
-      ["single-tax.excise-goods", "warning", "warning"],
-      ["single-tax.group-1-activities", "warning", "allowed"],
-    ],
-  );
+test("every finding says why the rule limits the code", () => {
+  const reasonsFor = (code: string) =>
+    checkSingleTax([code], rules, fop1).findings.map((f) => [f.ruleId, f.status, f.reason]);
+  assert.deepEqual(reasonsFor("47.11"), [
+    ["single-tax.excise-goods", "warning", "partly-forbidden"],
+    ["single-tax.group-1-activities", "warning", "partly-allowed"],
+  ]);
+  assert.deepEqual(reasonsFor("92.00"), [
+    ["single-tax.gambling", "blocked", "forbidden"],
+    ["single-tax.group-1-activities", "blocked", "not-in-allowed-list"],
+  ]);
+});
+
+test("a finding keeps the condition of the rule", () => {
+  for (const effect of ["blocked", "warning", "allowed"] as const) {
+    const rule = testRule({ codes: [{ naceCode: "01.11", effect, condition: "c" }] });
+    const { findings } = checkSingleTax(["01.11"], [rule], fop1);
+    assert.deepEqual(
+      findings.map((finding) => finding.condition),
+      ["c"],
+      effect,
+    );
+  }
 });
 
 test("an allow list blocks only the codes it does not have", () => {

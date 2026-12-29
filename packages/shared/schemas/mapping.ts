@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { MAPPING_KINDS, MAX_CODES_PER_REQUEST, RULE_EFFECTS } from "../constants";
+import { FINDING_REASONS, MAPPING_KINDS, MAX_CODES_PER_REQUEST } from "../constants";
 import { CheckStatus, LegalRef } from "./check";
 import { EntityType, KvedCode, NaceCode, TaxGroup } from "./primitives";
 
@@ -17,10 +17,10 @@ export const RuleFinding = z.object({
   /** Points to `MappingResponse.rules`. */
   ruleId: z.string(),
   status: z.enum(["warning", "blocked"]),
-  effect: z.enum(RULE_EFFECTS),
+  reason: z.enum(FINDING_REASONS),
   /**
-   * The part of the activity the rule is about; absent when it is about the whole code. With the effect
-   * "allowed" it is the only permitted part, otherwise the forbidden one.
+   * The part of the activity the rule is about; absent when it is about the whole code. With
+   * "partly-allowed" it is the only permitted part, otherwise the forbidden one.
    */
   condition: z.optional(z.string()),
 });

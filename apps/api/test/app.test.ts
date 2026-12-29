@@ -50,7 +50,7 @@ const BODIES: Readonly<Record<string, unknown>> = {
   [API_ROUTES.leads]: { name: "Тест", email: "test@example.com", consent: true },
   [API_ROUTES.subscriptions]: { channel: "telegram" },
 };
-const dailyLimit = (path: string) => (path === API_ROUTES.mapping ? 100 : 3);
+const dailyLimit = (path: string) => (path === API_ROUTES.mapping ? 30 : 3);
 const BOT_CHECKED: readonly string[] = [API_ROUTES.mapping, API_ROUTES.suggest, API_ROUTES.leads];
 
 type App = ReturnType<typeof createApp>;
@@ -83,7 +83,7 @@ test("every POST route is covered by the tests below", () => {
   assert.deepEqual([...new Set(paths)].sort(), Object.keys(BODIES).sort());
 });
 
-test("every POST route has a daily limit: 100 requests for the mapping, 3 for the others", async (t) => {
+test("every POST route has a daily limit: 30 requests for the mapping, 3 for the others", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ success: true }));
   const app = createTestApp();
   for (const [path, body] of Object.entries(BODIES)) {

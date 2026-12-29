@@ -39,20 +39,23 @@ export function checkSingleTax(
 }
 
 function findIn(rule: SingleTaxRule, codePath: readonly string[]): RuleFinding[] {
+  const { ruleId } = rule;
   const match = codePath
     .map((code) => rule.codes.find((item) => item.naceCode === code))
     .find((item) => item !== undefined);
   if (match === undefined) {
     const isAllowList = rule.codes.some((item) => item.effect === "allowed");
-    return isAllowList ? [{ ruleId: rule.ruleId, status: "blocked", effect: "allowed" }] : [];
+    return isAllowList ? [{ ruleId, status: "blocked", reason: "not-in-allowed-list" }] : [];
   }
-  if (match.effect === "allowed" && match.condition === undefined) return [];
-  return [
-    {
-      ruleId: rule.ruleId,
-      status: match.effect === "blocked" ? "blocked" : "warning",
-      effect: match.effect,
-      condition: match.condition,
-    },
-  ];
+  const { condition } = match;
+  switch (match.effect) {
+    case "blocked":
+      return [{ ruleId, status: "blocked", reason: "forbidden", condition }];
+    case "warning":
+      return [{ ruleId, status: "warning", reason: "partly-forbidden", condition }];
+    case "allowed":
+      return condition === undefined
+        ? []
+        : [{ ruleId, status: "warning", reason: "partly-allowed", condition }];
+  }
 }

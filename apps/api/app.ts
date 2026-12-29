@@ -34,7 +34,7 @@ export function createApp(config: Config, getRepository: GetRepository) {
         onError: (c) => errorResponse(c, 413, API_ERROR_CODES.rejected, "Завеликий запит"),
       }),
     )
-    .on("POST", API_ROUTES.mapping, rateLimit({ limit: 100, windowMs: DAY_MS }))
+    .on("POST", API_ROUTES.mapping, rateLimit({ limit: 30, windowMs: DAY_MS }))
     .on(
       "POST",
       [API_ROUTES.check, API_ROUTES.suggest, API_ROUTES.leads, API_ROUTES.subscriptions],
