@@ -37,6 +37,7 @@ export type SingleTaxVerdict = z.infer<typeof SingleTaxVerdict>;
 export const NaceCandidate = z.object({
   naceCode: NaceCode,
   title: z.string(),
+  /** What this new code takes from the old one; null when the source does not describe it. */
   movedActivities: z.nullable(z.string()),
   singleTax: z.array(SingleTaxVerdict),
 });

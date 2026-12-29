@@ -20,7 +20,6 @@ export function createRepository(databaseUrl: string) {
     // A Lambda instance handles one request at a time.
     max: 1,
     connectionTimeoutMillis: TIMEOUT_MS,
-    // Not statement_timeout: the Neon pooler may reject it as a startup parameter.
     query_timeout: TIMEOUT_MS,
   });
   // Without a listener a dropped idle connection crashes the process. The pool replaces it by itself.

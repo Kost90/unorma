@@ -16,8 +16,6 @@ export const ENTITY_TYPES = ["fop", "tov"] as const;
 
 export const SINGLE_TAX_GROUPS = [1, 2, 3] as const;
 
-// TODO(owner): review the domain values below (draft).
-
 /**
  * "Тип зміни" of the Держстат correspondence table: 1:1, n:1, 1:n and n:m. Taken from the table as it
  * is, not computed from the links: 01.13 is 1:1 there, although a part of 01.19 also moves into it.
