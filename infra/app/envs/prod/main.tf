@@ -15,6 +15,7 @@ locals {
     DATABASE_URL_PARAM            = "/unorma/prod/database-url"
     TELEGRAM_BOT_TOKEN_PARAM      = "/unorma/prod/telegram-bot-token"
     TELEGRAM_WEBHOOK_SECRET_PARAM = "/unorma/prod/telegram-webhook-secret"
+    TURNSTILE_SECRET_KEY_PARAM    = "/unorma/prod/turnstile-secret-key"
   }
 }
 
@@ -70,13 +71,17 @@ module "api" {
     },
   ]
 
-  # Public: a browser cannot sign requests for AWS_IAM. There is no per-IP limit yet.
-  # TODO: add one (CloudFront + WAF, or a counter in the API) before the routes do real work.
+  # Public: a browser cannot sign requests for AWS_IAM. The per-IP limit in the API is kept per instance and only
+  # slows down a single client; the concurrency limit caps the cost.
+  # TODO: put CloudFront + WAF in front and switch to AWS_IAM before the public launch. Then sourceIp is the address of
+  # CloudFront, so the limit must read the client IP from a header that CloudFront sets. The site must send the SHA-256
+  # of every POST body in x-amz-content-sha256, and CORS must allow that header.
   url_auth_type = "NONE"
 
+  # The only CORS in production. The API adds its own only in dev.ts: two sets of headers break the browser.
   cors = {
     allow_origins = ["https://${module.site.domain_name}"]
     allow_methods = ["GET", "POST"]
-    allow_headers = ["content-type"]
+    allow_headers = ["content-type", "x-turnstile-token"]
   }
 }

@@ -1,4 +1,5 @@
 import { handle } from "@hono/aws-lambda";
-import { app } from "./app";
+import { createApp } from "./app";
+import { config } from "./config";
 
-export const handler = handle(app);
+export const handler = handle(createApp(config));
