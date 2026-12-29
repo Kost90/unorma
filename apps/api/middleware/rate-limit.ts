@@ -2,7 +2,7 @@ import { API_ERROR_CODES } from "@unorma/shared";
 import { defineMiddleware } from "hono/handler";
 import { expandIPv6 } from "hono/utils/ipaddr";
 import { errorResponse } from "../errors";
-import type { AppEnv } from "../types";
+import type { AppEnv } from "../lib/types";
 
 type RateLimitOptions = {
   limit: number;

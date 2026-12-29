@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env dev.ts",
     "build": "node build.ts",
-    "test": "tsx --test app.test.ts errors.test.ts load-config.test.ts middleware.test.ts parameters.test.ts",
+    "test": "tsx --test \"test/*.test.ts\"",
     "lint": "biome check .",
     "typecheck": "tsc"
   },
@@ -14,6 +14,8 @@
     "@hono/aws-lambda": "^1.0.3",
     "@hono/standard-validator": "^0.4.3",
     "@unorma/shared": "workspace:*",
+    "@unorma/db": "workspace:*",
+    "@unorma/rules": "workspace:*",
     "hono": "^5.0.4",
     "zod": "^4.6.7"
   },

@@ -2,7 +2,7 @@ import { sValidator } from "@hono/standard-validator";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { API_ERROR_CODES } from "@unorma/shared";
 import type { Context } from "hono";
-import { errorResponse } from "./errors";
+import { errorResponse } from "../errors";
 import type { AppEnv } from "./types";
 
 type IssuePath = StandardSchemaV1.Issue["path"];

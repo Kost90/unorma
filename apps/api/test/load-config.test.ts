@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadConfig } from "./load-config";
+import { loadConfig } from "../config/load-config";
 
 const URL = "postgresql://user:secret@localhost/db";
 const noFetch = () => Promise.reject(new Error("Parameter Store must not be called"));
