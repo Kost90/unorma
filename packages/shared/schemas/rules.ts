@@ -79,3 +79,15 @@ export const LegalRules = z.strictObject({
   conditionsWithoutCodes: z.array(z.strictObject({ legalTitle: NonBlank, text: NonBlank })),
 });
 export type LegalRules = z.infer<typeof LegalRules>;
+
+export const SingleTaxRule = z.object({
+  ruleId: NonBlank,
+  entityTypes: z.array(z.enum(ENTITY_TYPES)),
+  params: SingleTaxRuleParams,
+  title: NonBlank,
+  message: NonBlank,
+  legalTitle: NonBlank,
+  legalUrl: z.url(),
+  codes: z.array(LegalRuleCode),
+});
+export type SingleTaxRule = z.infer<typeof SingleTaxRule>;

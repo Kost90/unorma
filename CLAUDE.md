@@ -283,7 +283,7 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
   Every variable a config reads is listed by name, without a value, in the root `.env.example`. Locally
   the API loads the root `.env` (`--env-file-if-exists=../../.env` in its `dev` script); Next.js reads only
   `apps/web/.env*`.
-  API secrets are the keys of `SecretsSchema` in `apps/api/load-config.ts`. In the Lambda `<KEY>_PARAM` holds the
+  API secrets are the keys of `SecretsSchema` in `apps/api/config/load-config.ts`. In the Lambda `<KEY>_PARAM` holds the
   Parameter Store name and the value is read once per cold start; locally `<KEY>` holds the value itself, or the
   name in `LOCAL_NAMES`: `DATABASE_URL` comes from `DEV_DATABASE_URL`. Make a key required only together with the
   code that uses it. Tests import `load-config.ts`: importing `config.ts` loads the real configuration.

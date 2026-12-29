@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeError } from "./errors";
+import { describeError } from "../errors";
 
 test("a failed query is logged without its parameters", () => {
   // The same shape as Drizzle's DrizzleQueryError around a Postgres error.

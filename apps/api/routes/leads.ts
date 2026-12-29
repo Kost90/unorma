@@ -1,10 +1,10 @@
 import { API_ROUTES, LeadRequest } from "@unorma/shared";
 import { Hono } from "hono/tiny";
+import type { Config } from "../config/load-config";
 import { notImplemented } from "../errors";
-import type { Config } from "../load-config";
+import type { AppEnv } from "../lib/types";
+import { validateJson } from "../lib/validation";
 import { turnstile } from "../middleware/turnstile";
-import type { AppEnv } from "../types";
-import { validateJson } from "../validation";
 
 export const leads = (config: Config) =>
   new Hono<AppEnv>().post(

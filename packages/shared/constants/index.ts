@@ -1,6 +1,5 @@
 export const API_ROUTES = {
   health: "/health",
-  edrSearch: "/edr/search",
   mapping: "/mapping",
   check: "/check",
   suggest: "/suggest",
@@ -16,8 +15,6 @@ export const TURNSTILE_HEADER = "X-Turnstile-Token";
 export const ENTITY_TYPES = ["fop", "tov"] as const;
 
 export const SINGLE_TAX_GROUPS = [1, 2, 3] as const;
-
-// TODO(owner): review the domain values below (draft).
 
 /**
  * "Тип зміни" of the Держстат correspondence table: 1:1, n:1, 1:n and n:m. Taken from the table as it
@@ -38,6 +35,14 @@ export const RULE_TOPICS = ["single_tax"] as const;
  * rule lists what is permitted, so every code it does not list is blocked.
  */
 export const RULE_EFFECTS = ["blocked", "warning", "allowed"] as const;
+
+/** Why a rule limits a code. "partly-…": only the part of the activity named in the condition. */
+export const FINDING_REASONS = [
+  "forbidden",
+  "partly-forbidden",
+  "partly-allowed",
+  "not-in-allowed-list",
+] as const;
 
 export const CHECK_STATUSES = ["ok", "warning", "blocked"] as const;
 
@@ -65,5 +70,12 @@ export const API_ERROR_CODES = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];
 
-// TODO(owner): pick the real limit.
-export const MAX_CODES_PER_REQUEST = 100;
+export const MAX_CODES_PER_REQUEST = 7;
+
+/** Who can be on the single tax: a legal entity only in group 3 (ПКУ, 291.4). */
+export const SINGLE_TAX_PROFILES = [
+  { entityType: "fop", taxGroup: 1 },
+  { entityType: "fop", taxGroup: 2 },
+  { entityType: "fop", taxGroup: 3 },
+  { entityType: "tov", taxGroup: 3 },
+] as const;

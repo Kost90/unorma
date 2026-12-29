@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { ApiError, TURNSTILE_HEADER } from "@unorma/shared";
 import { Hono } from "hono/tiny";
-import { handleError } from "./errors";
-import { rateLimit } from "./middleware/rate-limit";
-import { requestId } from "./middleware/request-id";
-import { requestLog } from "./middleware/request-log";
-import { turnstile } from "./middleware/turnstile";
-import type { AppEnv } from "./types";
+import { handleError } from "../errors";
+import type { AppEnv } from "../lib/types";
+import { rateLimit } from "../middleware/rate-limit";
+import { requestId } from "../middleware/request-id";
+import { requestLog } from "../middleware/request-log";
+import { turnstile } from "../middleware/turnstile";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

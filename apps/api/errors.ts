@@ -2,8 +2,8 @@ import { API_ERROR_CODES, type ApiError, type ApiErrorCode } from "@unorma/share
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { log } from "./log";
-import type { AppEnv } from "./types";
+import { log } from "./lib/log";
+import type { AppEnv } from "./lib/types";
 
 export function errorResponse(
   c: Context<AppEnv>,
@@ -19,6 +19,17 @@ export function errorResponse(
 
 export function notImplemented(c: Context<AppEnv>) {
   return errorResponse(c, 501, API_ERROR_CODES.notImplemented, "Ще не реалізовано");
+}
+
+/** A table that the owner fills by hand is empty. The log shows the name of the table. */
+export class MissingDataError extends Error {
+  override name = "MissingDataError";
+  table: "kved_codes" | "legal_rules";
+
+  constructor(table: MissingDataError["table"]) {
+    super(`${table} has no rows for this request`);
+    this.table = table;
+  }
 }
 
 /**

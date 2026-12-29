@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
-import { fetchParameters } from "./parameters";
+import { fetchParameters } from "../lib/parameters";
 
 test("asks for decrypted values with a deadline and returns them by name", async (t) => {
   const send = t.mock.method(

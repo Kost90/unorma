@@ -39,7 +39,7 @@ To start a stopped deploy, use Actions, Deploy, Run workflow, branch `main`. Aft
 are applied to production", or it stops again. Before that check that nobody has merged another migration.
 
 The deploy does not notice a changed `classifier.json` or `single-tax-rules.json`. Load them by hand with `pnpm db-import`
-and `pnpm db-import-rules` ("Migrate the production database").
+and `pnpm db-import-rules` ("Migrate the production database"). Until both are loaded, `/mapping` answers with status 500.
 
 If the deploy fails at "Check the API" or later, the new API is already live and the site is still old; nothing is rolled
 back. Fix the cause, for example a missing secret, and choose "Re-run failed jobs", or roll back.
@@ -146,7 +146,7 @@ aws ssm describe-parameters --region eu-central-1 \
 ```
 
 To add a secret, create the parameter and add its name to `secret_parameters` in `envs/prod/main.tf`,
-then plan and apply. For the API to read it, also add the key to `SecretsSchema` in `apps/api/load-config.ts`.
+then plan and apply. For the API to read it, also add the key to `SecretsSchema` in `apps/api/config/load-config.ts`.
 
 The API reads the keys of `SecretsSchema` (`DATABASE_URL` and `TURNSTILE_SECRET_KEY` so far) once per cold start. Create their parameters
 before the deploy: if one is missing or invalid, the whole API fails to start, `/health` included, and the log

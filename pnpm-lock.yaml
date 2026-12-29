@@ -206,6 +206,12 @@ importers:
       '@hono/standard-validator':
         specifier: ^0.4.3
         version: 0.4.3(@standard-schema/spec@1.1.0)(hono@5.0.4)
+      '@unorma/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@unorma/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@unorma/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -281,7 +287,11 @@ importers:
         specifier: ^4.23.16
         version: 4.23.16
 
-  packages/rules: {}
+  packages/rules:
+    dependencies:
+      '@unorma/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/shared:
     dependencies:

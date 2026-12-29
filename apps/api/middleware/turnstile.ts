@@ -2,8 +2,8 @@ import { API_ERROR_CODES, TURNSTILE_HEADER } from "@unorma/shared";
 import { defineMiddleware } from "hono/handler";
 import * as z from "zod/mini";
 import { describeError, errorResponse } from "../errors";
-import { log } from "../log";
-import type { AppEnv } from "../types";
+import { log } from "../lib/log";
+import type { AppEnv } from "../lib/types";
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 /** Well below the 10 s timeout of the Lambda, so the client gets our 503. */
