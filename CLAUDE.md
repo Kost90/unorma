@@ -55,7 +55,7 @@ infra/                 Terraform, one state per stack (`bootstrap`, `app/envs/pr
   app/
     modules/           static_site, lambda_function, dynamodb_table
     envs/prod/         The production stack: wires the modules together
-.github/workflows/     CI (GitHub Actions): ci.yml
+.github/workflows/     GitHub Actions: ci.yml (checks), deploy.yml (the API code and the site, after a merge to main)
 ```
 
 ## Data storage
@@ -148,6 +148,7 @@ DynamoDB keys (strings `PK` and `SK`). The ЄДР import and search are postpone
   the cold start. Lambda settings for Terraform: runtime `nodejs24.x`, `arm64`, at least 512 MB, no
   `--enable-source-maps`.
 - **Web (`apps/web`)**: Next.js 16 (App Router, Turbopack). `transpilePackages` compiles `@unorma/shared`.
+  Static export (`output: "export"`, built into `out/`), served from S3 and CloudFront: no server features of Next.js.
   `next-env.d.ts` is generated (`next typegen`), so the `typecheck` script runs `next typegen && tsc`.
 - **Database (`packages/db`)**: Drizzle ORM on Postgres 18 (Neon) with pgvector. Change the tables in `schema/`, then
   run `pnpm db-generate` and commit the SQL in `migrations/`; never edit a migration that has been applied. If another
@@ -180,6 +181,12 @@ DynamoDB keys (strings `PK` and `SK`). The ЄДР import and search are postpone
   cancelled job fails it. In the GitHub branch protection (or ruleset) for `main` and `develop`, `CI OK` must be
   set as the required status check; that is a manual setting outside the repo.
   Third-party actions are pinned to a commit SHA.
+- **Deploy**: `.github/workflows/deploy.yml`, called by `ci.yml` on push to `main` after `CI OK`, or by hand. It releases only
+  the API code and the site. It stops when `.github/scripts/deploy-plan.jq` finds any other change in the Terraform plan,
+  or when there are new migrations: the owner applies both by hand. Only a manual run with `migrations_applied` skips the
+  check for migrations. The AWS role (`infra/app/envs/prod/github_deploy.tf`) is limited to this; do not widen it to run
+  a full `terraform apply`. Never print the plan in the workflow.
+  Details: `infra/README.md`, "Automatic deploy".
 - **Git hooks**: lefthook (`lefthook.yml`), installed by `pnpm install` through the root `prepare` script.
   The pre-commit hook runs `biome check`; the `typecheck` script of the changed TS packages and their
   dependents (never `tsc <files>`, which ignores `tsconfig.json`); ruff + pyright in each changed uv

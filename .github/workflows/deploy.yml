@@ -1,0 +1,190 @@
+name: Deploy
+
+# Called by ci.yml after a merge to main. By hand: after a migration or an infrastructure change was applied.
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      migrations_applied:
+        description: All new migrations are applied to production
+        type: boolean
+        default: false
+
+# One deploy at a time. All waiting ones stay in the queue: by default a late run of an older commit would replace
+# the run of the newest one and then skip itself.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # Unlike the default shell, fails when any command in a pipe fails.
+
+jobs:
+  latest:
+    name: Is latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      # A deploy that waited in the queue, or a re-run of an old one, must not bring old code back.
+      - name: Skip a commit that main has moved past
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main is at $latest, skipping $GITHUB_SHA."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Separate from the deploy: scripts of npm packages must not run next to the AWS credentials.
+  build:
+    name: Build
+    needs: latest
+    if: needs.latest.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the API and the site
+        run: pnpm --filter @unorma/api --filter @unorma/web build
+
+      # The paths inside the artifact start below apps/, their common folder.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: |
+            apps/api/dist
+            apps/web/out
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CHECKPOINT_DISABLE: 1
+      TF_IN_AUTOMATION: 1
+      STACK: infra/app/envs/prod
+    steps:
+      # "Re-run failed jobs" keeps the result of `latest` and the old build.
+      - name: Stop a re-run of an old commit
+        if: github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at $latest, so $GITHUB_SHA must not be deployed again."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # to compare the migrations with the deployed commit
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: build
+          path: apps
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::117070723012:role/unorma-prod-github-deploy
+          aws-region: eu-central-1
+
+      # Production is migrated by the owner only.
+      - name: Stop if there are new migrations
+        if: ${{ !inputs.migrations_applied }}
+        run: |
+          version=$(aws lambda get-function --function-name unorma-prod-api \
+            --query Configuration.Environment.Variables.APP_VERSION --output text)
+          deployed=${version%%-*} # without a suffix such as -r1
+          if ! git merge-base --is-ancestor "$deployed" HEAD; then
+            echo "::error::The deployed version $version is not in the history of main, so new migrations cannot be found. Check them, then run the Deploy workflow by hand with \"All new migrations are applied\"."
+            exit 1
+          fi
+          migrations=$(git diff --name-only "$deployed" HEAD -- 'packages/db/migrations/*.sql')
+          if [ -n "$migrations" ]; then
+            echo "$migrations"
+            echo "::error::New migrations since $version. Apply them to production (infra/README.md), then run the Deploy workflow by hand with \"All new migrations are applied\"."
+            exit 1
+          fi
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      # The plan itself is not printed: it can hold values that do not belong in the logs.
+      # -refresh=false: the role may not read the other resources of the stack.
+      - name: Plan
+        run: |
+          terraform -chdir="$STACK" init -lockfile=readonly -input=false -no-color
+          terraform -chdir="$STACK" plan -refresh=false -lock-timeout=2m -input=false -no-color \
+            -var "app_version=${GITHUB_SHA::7}" -out=app.tfplan > /dev/null
+          unexpected=$(terraform -chdir="$STACK" show -json app.tfplan | jq -r -f .github/scripts/deploy-plan.jq)
+          if [ -n "$unexpected" ]; then
+            echo "$unexpected"
+            echo "::error::The plan changes the infrastructure. Apply it by hand from main (infra/README.md), then run the Deploy workflow by hand."
+            exit 1
+          fi
+
+      - name: Deploy the API
+        run: terraform -chdir="$STACK" apply -lock-timeout=2m -input=false -no-color app.tfplan
+
+      - name: Check the API
+        run: |
+          url="$(terraform -chdir="$STACK" output -raw api_url)health"
+          for attempt in 1 2 3 4 5; do
+            body=$(curl -sS --max-time 15 "$url" || true)
+            echo "Attempt $attempt: $body"
+            if jq -e --arg version "${GITHUB_SHA::7}" '.status == "ok" and .version == $version' <<< "$body" > /dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The API does not answer with the new version. The site was not deployed."
+          exit 1
+
+      # Hashed files go first and old ones stay, so tabs opened before the deploy keep working.
+      - name: Deploy the site
+        run: |
+          bucket="s3://$(terraform -chdir="$STACK" output -raw site_bucket_name)"
+          distribution=$(terraform -chdir="$STACK" output -raw site_distribution_id)
+          aws s3 sync apps/web/out/_next/static "$bucket/_next/static" --only-show-errors \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync apps/web/out "$bucket" --exclude "_next/static/*" --delete --only-show-errors \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --paths "/*" --distribution-id "$distribution" \
+            --query Invalidation.Status --output text

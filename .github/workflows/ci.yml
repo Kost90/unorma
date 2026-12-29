@@ -140,7 +140,8 @@ jobs:
       - name: Pytest
         run: uv run pytest
 
-  # Do not add `terraform plan`: it needs credentials, and its output can put secrets in the logs.
+  # Do not add `terraform plan`: it needs credentials, and its output can put secrets in the logs. Only deploy.yml plans,
+  # after a merge to main, and it does not print the plan.
   terraform:
     name: Terraform
     needs: changes
@@ -279,3 +280,14 @@ jobs:
         run: |
           echo "Some CI jobs failed or were cancelled."
           exit 1
+
+  # On push this workflow runs only for main.
+  deploy:
+    name: Deploy
+    needs: ci-ok
+    # The result is checked explicitly: a plain `needs` also skips this job when an earlier one, such as Python, was skipped.
+    if: ${{ !cancelled() && needs.ci-ok.result == 'success' && github.event_name == 'push' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
