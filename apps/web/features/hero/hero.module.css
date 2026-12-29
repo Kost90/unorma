@@ -1,0 +1,16 @@
+.hero {
+  padding-block: var(--section-padding);
+}
+
+.title {
+  font-size: var(--text-hero-title);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-align: center;
+}
+
+.form {
+  max-width: 640px;
+  margin: 48px auto 0;
+}

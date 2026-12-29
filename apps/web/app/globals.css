@@ -1,0 +1,84 @@
+/* Design tokens from `Unorma — лендинг.html`. Components use them through var(--…), never raw colors. */
+:root {
+  --color-primary: #1a56ff;
+  --color-primary-hover: #0f3fd6;
+  --color-primary-soft: #eaf0ff;
+  --color-on-primary: #ffffff;
+  --color-text: #1c1f3b;
+  --color-muted: #5b6178;
+  --color-background: #ffffff;
+  --color-surface: #f3f6ff;
+  --color-border: #e4e9f7;
+  --color-border-strong: #d5dcee;
+  --color-ok: #166534;
+  --color-ok-soft: #dcfce7;
+  --color-warning: #7a5200;
+  --color-warning-soft: #fff3cc;
+
+  --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-section-title: clamp(2rem, 4.2vw, 3.25rem);
+  --text-hero-title: clamp(2.5rem, 6vw, 4.75rem);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-full: 999px;
+
+  --shadow-card: 0 18px 40px -12px rgb(26 86 255 / 20%), 0 2px 6px rgb(28 31 59 / 5%);
+
+  --container-width: 1200px;
+  --container-padding: clamp(20px, 5vw, 48px);
+  --section-padding: clamp(64px, 9vw, 120px);
+  --header-height: 72px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* The sticky header must not cover the section an anchor leads to. */
+  scroll-padding-top: var(--header-height);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:hover {
+  color: var(--color-primary-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
