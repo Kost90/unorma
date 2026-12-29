@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { loadConfig } from "./load-config";
+
+const URL = "postgresql://user:secret@localhost/db";
+const noFetch = () => Promise.reject(new Error("Parameter Store must not be called"));
+
+test("local: reads the value from the environment", async () => {
+  const config = await loadConfig({ DEV_DATABASE_URL: URL }, noFetch);
+  assert.equal(config.databaseUrl, URL);
+  assert.equal(config.appVersion, "dev");
+});
+
+test("lambda: reads the value by the parameter name", async () => {
+  const env = { DATABASE_URL_PARAM: "/test/database-url" };
+  const config = await loadConfig(env, async (names) => {
+    assert.deepEqual(names, ["/test/database-url"]);
+    return new Map([["/test/database-url", URL]]);
+  });
+  assert.equal(config.databaseUrl, URL);
+});
+
+test("lambda: the parameter wins over the local value", async () => {
+  const env = {
+    DATABASE_URL_PARAM: "/test/database-url",
+    DEV_DATABASE_URL: "postgresql://localhost/dev",
+  };
+  const config = await loadConfig(env, async () => new Map([["/test/database-url", URL]]));
+  assert.equal(config.databaseUrl, URL);
+});
+
+test("lambda: a failed request to Parameter Store stops the start", async () => {
+  const env = { DATABASE_URL_PARAM: "/test/database-url", DEV_DATABASE_URL: URL };
+  await assert.rejects(
+    loadConfig(env, () => Promise.reject(new Error("AccessDenied"))),
+    /AccessDenied/,
+  );
+});
+
+test("local: ignores DATABASE_URL, which could be production", async () => {
+  await assert.rejects(loadConfig({ DATABASE_URL: URL }, noFetch), /from DEV_DATABASE_URL/);
+});
+
+test("a missing key is named in the error with its source", async () => {
+  await assert.rejects(
+    loadConfig({}, noFetch),
+    /DATABASE_URL from DEV_DATABASE_URL, DATABASE_URL_PARAM is not set/,
+  );
+  const env = { DATABASE_URL_PARAM: "/test/database-url" };
+  await assert.rejects(
+    loadConfig(env, async () => new Map()),
+    /DATABASE_URL from \/test\/database-url/,
+  );
+});
+
+test("an invalid value does not get into the error", async () => {
+  const invalid = "mysql://user:secret@localhost/db";
+  const withoutValue = (error: Error) =>
+    error.message.includes("at DATABASE_URL") && !error.message.includes("secret");
+
+  await assert.rejects(loadConfig({ DEV_DATABASE_URL: invalid }, noFetch), withoutValue);
+  const env = { DATABASE_URL_PARAM: "/test/database-url" };
+  await assert.rejects(
+    loadConfig(env, async () => new Map([["/test/database-url", invalid]])),
+    withoutValue,
+  );
+});

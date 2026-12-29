@@ -13,9 +13,8 @@ function toPath(path: IssuePath): (string | number)[] {
 }
 
 /**
- * Validates the JSON body against a shared schema. On failure answers 400 with the `ApiError`
- * envelope. Unlike the validator's default response, it never echoes the request body back,
- * because the body may hold personal data (ПІБ, phone, email).
+ * Unlike the validator's default response, never echoes the request body back: it may hold personal
+ * data (ПІБ, phone, email).
  */
 export const validateJson = <Schema extends StandardSchemaV1>(schema: Schema) =>
   sValidator("json", schema, (result, c) => {

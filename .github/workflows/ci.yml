@@ -1,0 +1,281 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to a PR cancels the stale run. Runs on main are keyed by commit, so none is cancelled or
+# replaced while it waits.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Must run before setup-node, which needs pnpm for `cache: pnpm`.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      python: ${{ steps.filter.outputs.python }}
+      terraform: ${{ steps.filter.outputs.terraform }}
+      database: ${{ steps.filter.outputs.database }}
+      projects: ${{ steps.projects.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            python:
+              - "scripts/**"
+              - "services/**"
+              - "fixtures/**"
+              - "packages/shared/data/**"
+              - ".github/workflows/ci.yml"
+            terraform:
+              - "infra/**"
+              - ".github/workflows/ci.yml"
+            database:
+              - "packages/db/**"
+              - "packages/shared/**"
+              - "package.json"
+              - "pnpm-lock.yaml"
+              - "pnpm-workspace.yaml"
+              - "tsconfig.base.json"
+              - ".nvmrc"
+              - ".github/workflows/ci.yml"
+
+      - name: Find Python projects
+        id: projects
+        run: |
+          shopt -s nullglob
+          projects=$(
+            for f in scripts/*/pyproject.toml services/*/pyproject.toml; do dirname "$f"; done \
+              | jq -Rcs 'split("\n") | map(select(length > 0))'
+          )
+          echo "Python projects: $projects"
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+
+  python:
+    name: Python (${{ matrix.project }})
+    needs: changes
+    if: needs.changes.outputs.python == 'true' && needs.changes.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.changes.outputs.projects) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Pinned so a new uv release cannot break `--locked`; bump it on purpose.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+          cache-dependency-glob: ${{ matrix.project }}/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Pyright
+        run: uv run pyright
+
+      - name: Pytest
+        run: uv run pytest
+
+  # Do not add `terraform plan`: it needs credentials, and its output can put secrets in the logs.
+  terraform:
+    name: Terraform
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECKPOINT_DISABLE: 1
+      TF_IN_AUTOMATION: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Pinned so a new Terraform release cannot break the checks; bump it on purpose.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Format
+        run: terraform fmt -check -diff -recursive infra
+
+      # Modules are validated through the stacks that use them.
+      - name: Validate
+        if: ${{ !cancelled() }}
+        run: |
+          export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/terraform-plugins"
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          shopt -s nullglob
+          failed=0
+          for stack in infra/*/ infra/*/envs/*/; do
+            files=("$stack"*.tf)
+            [ ${#files[@]} -gt 0 ] || continue
+            echo "== $stack"
+            terraform -chdir="$stack" init -backend=false -lockfile=readonly -input=false -no-color \
+              && terraform -chdir="$stack" validate -no-color \
+              || failed=1
+          done
+          exit "$failed"
+
+  migrations:
+    name: Migrations
+    needs: changes
+    if: needs.changes.outputs.database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        # The same Postgres major version as in Neon. Pinned by digest; bump it on purpose.
+        image: pgvector/pgvector:0.8.7-pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DEV_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the parent commit, to compare the migrations with
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # HEAD^1 is the base branch in a PR and the previous commit on main. Drizzle skips a migration
+      # that is older than the last applied one.
+      - name: Old migrations are unchanged, new ones are last
+        run: |
+          changed=$(git diff --name-only --no-renames --diff-filter=MD HEAD^1 HEAD -- \
+            'packages/db/migrations/*.sql' 'packages/db/migrations/meta/*_snapshot.json')
+          journal=packages/db/migrations/meta/_journal.json
+          base=$(git show "HEAD^1:$journal" 2>/dev/null || echo '{"entries":[]}')
+          if [ -n "$changed" ] || ! jq -e --argjson base "$base" '
+            ($base.entries | length) as $n
+            | .entries[:$n] == $base.entries and ([.entries[].when] | . == unique)
+          ' "$journal"; then
+            echo "$changed"
+            echo "::error::Do not edit merged migrations. If another migration was merged first, delete yours and run pnpm db-generate again."
+            exit 1
+          fi
+
+      # A schema change without its migration makes drizzle-kit write new files here.
+      - name: Migrations match the schema
+        run: |
+          pnpm db-generate
+          changes=$(git status --porcelain -- packages/db/migrations)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::The schema has changes without a migration. Run pnpm db-generate and commit the result."
+            exit 1
+          fi
+
+      - name: Apply the migrations to an empty database
+        run: pnpm db-migrate
+
+      # The second run checks that the seed can be repeated.
+      - name: Seed twice
+        run: pnpm db-seed && pnpm db-seed
+
+      # After the seed, so that it also has to update existing rows.
+      - name: Import the classifier twice
+        run: pnpm db-import && pnpm db-import
+
+      # After the classifier: the rules refer to its codes.
+      - name: Import the legal rules twice
+        run: pnpm db-import-rules && pnpm db-import-rules
+
+      - name: Test the constraints
+        run: pnpm db-test
+
+  # The gate for branch protection: a skipped job counts as success, a failed or cancelled one fails it.
+  ci-ok:
+    name: CI OK
+    needs: [typescript, changes, python, terraform, migrations]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check job results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "Some CI jobs failed or were cancelled."
+          exit 1

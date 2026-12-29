@@ -4,5 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # Its postinstall only installs the git hooks; the root `prepare` script does that.
+  lefthook: false
 
 engineStrict: true

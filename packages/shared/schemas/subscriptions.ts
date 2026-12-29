@@ -13,7 +13,6 @@ export type SubscriptionChannel = SubscriptionRequest["channel"];
 
 export const SubscriptionResponse = z.object({
   id: z.string(),
-  /** Deep link to the Telegram bot, for the "telegram" channel. */
   telegramLink: z.optional(z.url()),
 });
 export type SubscriptionResponse = z.infer<typeof SubscriptionResponse>;

@@ -1,0 +1,630 @@
+{
+  "id": "7c24ba5c-b6a8-41af-9f9b-19af892038ec",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.kved_codes": {
+      "name": "kved_codes",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kved_codes_code_format": {
+          "name": "kved_codes_code_format",
+          "value": "\"kved_codes\".\"code\" ~ '^[0-9]{2}[.][0-9]{2}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kved_nace_links": {
+      "name": "kved_nace_links",
+      "schema": "",
+      "columns": {
+        "kved_code": {
+          "name": "kved_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nace_code": {
+          "name": "nace_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mapping_kind": {
+          "name": "mapping_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "moved_activities": {
+          "name": "moved_activities",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "kved_nace_links_nace_code_idx": {
+          "name": "kved_nace_links_nace_code_idx",
+          "columns": [
+            {
+              "expression": "nace_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kved_nace_links_kved_code_kved_codes_code_fk": {
+          "name": "kved_nace_links_kved_code_kved_codes_code_fk",
+          "tableFrom": "kved_nace_links",
+          "tableTo": "kved_codes",
+          "columnsFrom": [
+            "kved_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "kved_nace_links_nace_code_nace_codes_code_fk": {
+          "name": "kved_nace_links_nace_code_nace_codes_code_fk",
+          "tableFrom": "kved_nace_links",
+          "tableTo": "nace_codes",
+          "columnsFrom": [
+            "nace_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "kved_nace_links_pk": {
+          "name": "kved_nace_links_pk",
+          "columns": [
+            "kved_code",
+            "nace_code"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "kved_nace_links_mapping_kind_valid": {
+          "name": "kved_nace_links_mapping_kind_valid",
+          "value": "\"kved_nace_links\".\"mapping_kind\" in ('one-to-one', 'many-to-one', 'one-to-many', 'many-to-many')"
+        },
+        "kved_nace_links_nace_code_is_class": {
+          "name": "kved_nace_links_nace_code_is_class",
+          "value": "\"kved_nace_links\".\"nace_code\" ~ '^[0-9]{2}[.][0-9]{2}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.nace_codes": {
+      "name": "nace_codes",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_code": {
+          "name": "parent_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "embedding": {
+          "name": "embedding",
+          "type": "vector(768)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "nace_codes_parent_code_idx": {
+          "name": "nace_codes_parent_code_idx",
+          "columns": [
+            {
+              "expression": "parent_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "nace_codes_parent_code_nace_codes_code_fk": {
+          "name": "nace_codes_parent_code_nace_codes_code_fk",
+          "tableFrom": "nace_codes",
+          "tableTo": "nace_codes",
+          "columnsFrom": [
+            "parent_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "nace_codes_level_valid": {
+          "name": "nace_codes_level_valid",
+          "value": "\"nace_codes\".\"level\" in ('section', 'division', 'group', 'class')"
+        },
+        "nace_codes_code_format": {
+          "name": "nace_codes_code_format",
+          "value": "case \"nace_codes\".\"level\"\n        when 'section' then \"nace_codes\".\"code\" ~ '^[A-Z]$'\n        when 'division' then \"nace_codes\".\"code\" ~ '^[0-9]{2}$'\n        when 'group' then \"nace_codes\".\"code\" ~ '^[0-9]{2}[.][0-9]$'\n        when 'class' then \"nace_codes\".\"code\" ~ '^[0-9]{2}[.][0-9]{2}$'\n      end"
+        },
+        "nace_codes_parent_by_level": {
+          "name": "nace_codes_parent_by_level",
+          "value": "(\"nace_codes\".\"level\" = 'section') = (\"nace_codes\".\"parent_code\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.leads": {
+      "name": "leads",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "consented_at": {
+          "name": "consented_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "leads_has_contact": {
+          "name": "leads_has_contact",
+          "value": "\"leads\".\"phone\" is not null or \"leads\".\"email\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.subscriptions": {
+      "name": "subscriptions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "channel": {
+          "name": "channel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telegram_chat_id": {
+          "name": "telegram_chat_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "subscriptions_email_key": {
+          "name": "subscriptions_email_key",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "subscriptions_telegram_chat_id_key": {
+          "name": "subscriptions_telegram_chat_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "telegram_chat_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "subscriptions_channel_valid": {
+          "name": "subscriptions_channel_valid",
+          "value": "\"subscriptions\".\"channel\" in ('email', 'telegram')"
+        },
+        "subscriptions_status_valid": {
+          "name": "subscriptions_status_valid",
+          "value": "\"subscriptions\".\"status\" in ('pending', 'active', 'unsubscribed')"
+        },
+        "subscriptions_address_by_channel": {
+          "name": "subscriptions_address_by_channel",
+          "value": "case \"subscriptions\".\"channel\"\n        when 'email' then \"subscriptions\".\"email\" is not null and \"subscriptions\".\"telegram_chat_id\" is null\n        when 'telegram' then \"subscriptions\".\"email\" is null\n          and (\"subscriptions\".\"status\" <> 'active' or \"subscriptions\".\"telegram_chat_id\" is not null)\n      end"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.legal_rule_nace_codes": {
+      "name": "legal_rule_nace_codes",
+      "schema": "",
+      "columns": {
+        "legal_rule_id": {
+          "name": "legal_rule_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nace_code": {
+          "name": "nace_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "effect": {
+          "name": "effect",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "condition": {
+          "name": "condition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "legal_rule_nace_codes_nace_code_idx": {
+          "name": "legal_rule_nace_codes_nace_code_idx",
+          "columns": [
+            {
+              "expression": "nace_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "legal_rule_nace_codes_legal_rule_id_legal_rules_id_fk": {
+          "name": "legal_rule_nace_codes_legal_rule_id_legal_rules_id_fk",
+          "tableFrom": "legal_rule_nace_codes",
+          "tableTo": "legal_rules",
+          "columnsFrom": [
+            "legal_rule_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "legal_rule_nace_codes_nace_code_nace_codes_code_fk": {
+          "name": "legal_rule_nace_codes_nace_code_nace_codes_code_fk",
+          "tableFrom": "legal_rule_nace_codes",
+          "tableTo": "nace_codes",
+          "columnsFrom": [
+            "nace_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "legal_rule_nace_codes_pk": {
+          "name": "legal_rule_nace_codes_pk",
+          "columns": [
+            "legal_rule_id",
+            "nace_code"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "legal_rule_nace_codes_effect_valid": {
+          "name": "legal_rule_nace_codes_effect_valid",
+          "value": "\"legal_rule_nace_codes\".\"effect\" in ('blocked', 'warning', 'allowed')"
+        },
+        "legal_rule_nace_codes_warning_has_condition": {
+          "name": "legal_rule_nace_codes_warning_has_condition",
+          "value": "\"legal_rule_nace_codes\".\"effect\" <> 'warning' or \"legal_rule_nace_codes\".\"condition\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.legal_rules": {
+      "name": "legal_rules",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "legal_rules_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "rule_id": {
+          "name": "rule_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "topic": {
+          "name": "topic",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_types": {
+          "name": "entity_types",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "params": {
+          "name": "params",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "legal_title": {
+          "name": "legal_title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "legal_url": {
+          "name": "legal_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valid_from": {
+          "name": "valid_from",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valid_to": {
+          "name": "valid_to",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "legal_rules_one_open_version_key": {
+          "name": "legal_rules_one_open_version_key",
+          "columns": [
+            {
+              "expression": "rule_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"legal_rules\".\"valid_to\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "legal_rules_rule_id_version_key": {
+          "name": "legal_rules_rule_id_version_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "rule_id",
+            "version"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "legal_rules_version_positive": {
+          "name": "legal_rules_version_positive",
+          "value": "\"legal_rules\".\"version\" >= 1"
+        },
+        "legal_rules_topic_valid": {
+          "name": "legal_rules_topic_valid",
+          "value": "\"legal_rules\".\"topic\" in ('single_tax')"
+        },
+        "legal_rules_entity_types_valid": {
+          "name": "legal_rules_entity_types_valid",
+          "value": "cardinality(\"legal_rules\".\"entity_types\") > 0 and \"legal_rules\".\"entity_types\" <@ array['fop', 'tov']::text[]"
+        },
+        "legal_rules_params_is_object": {
+          "name": "legal_rules_params_is_object",
+          "value": "jsonb_typeof(\"legal_rules\".\"params\") = 'object'"
+        },
+        "legal_rules_period_valid": {
+          "name": "legal_rules_period_valid",
+          "value": "\"legal_rules\".\"valid_to\" >= \"legal_rules\".\"valid_from\""
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

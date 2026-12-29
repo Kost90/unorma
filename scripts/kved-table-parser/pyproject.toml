@@ -1,0 +1,43 @@
+[project]
+name = "kved-table-parser"
+version = "0.1.0"
+description = "Builds classifier.json from the Держстат correspondence table and the NACE 2.1-UA hierarchy"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "openpyxl>=3.1.5",
+    "pydantic>=2.14.4",
+]
+
+[project.scripts]
+kved-table-parser = "kved_table_parser:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "types-openpyxl>=3.1.5.20261227",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# The data is in Ukrainian: Cyrillic letters that look like Latin ones are not typos.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

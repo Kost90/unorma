@@ -10,15 +10,23 @@
   "scripts": {
     "dev-api": "pnpm --filter @unorma/api dev",
     "dev-web": "pnpm --filter @unorma/web dev",
+    "db-generate": "pnpm --filter @unorma/db generate",
+    "db-migrate": "pnpm --filter @unorma/db migrate",
+    "db-seed": "pnpm --filter @unorma/db seed",
+    "db-import": "pnpm --filter @unorma/db import-classifier",
+    "db-import-rules": "pnpm --filter @unorma/db import-legal-rules",
+    "db-test": "pnpm --filter @unorma/db test:db",
     "lint": "biome check . && pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/node": "^24.19.5",
+    "lefthook": "2.3.3",
     "typescript": "7.1.2"
   }
 }
