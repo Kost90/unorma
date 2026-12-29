@@ -1,6 +1,5 @@
 export const API_ROUTES = {
   health: "/health",
-  edrSearch: "/edr/search",
   mapping: "/mapping",
   check: "/check",
   suggest: "/suggest",
@@ -65,5 +64,12 @@ export const API_ERROR_CODES = {
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];
 
-// TODO(owner): pick the real limit.
-export const MAX_CODES_PER_REQUEST = 100;
+export const MAX_CODES_PER_REQUEST = 7;
+
+/** Who can be on the single tax: a legal entity only in group 3 (ПКУ, 291.4). */
+export const SINGLE_TAX_PROFILES = [
+  { entityType: "fop", taxGroup: 1 },
+  { entityType: "fop", taxGroup: 2 },
+  { entityType: "fop", taxGroup: 3 },
+  { entityType: "tov", taxGroup: 3 },
+] as const;

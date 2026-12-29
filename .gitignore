@@ -53,6 +53,8 @@ FOP.zip
 *.log
 .DS_Store
 .claude/settings.local.json
+.postman/
+/postman/
 
 apps/web/AGENTS.md
 todo.md

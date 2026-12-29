@@ -1,7 +1,7 @@
 import { defineMiddleware } from "hono/handler";
 import { routePath } from "hono/route";
-import { log } from "../log";
-import type { AppEnv } from "../types";
+import { log } from "../lib/log";
+import type { AppEnv } from "../lib/types";
 
 export const requestLog = defineMiddleware<AppEnv>(async (c, next) => {
   const start = performance.now();

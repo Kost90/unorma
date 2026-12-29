@@ -9,5 +9,8 @@
   "scripts": {
     "lint": "biome check .",
     "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@unorma/shared": "workspace:*"
   }
 }

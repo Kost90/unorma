@@ -9,6 +9,7 @@ import { connect, type Tx } from "./client";
 import { config } from "./config";
 import { loadClassifier } from "./load-classifier";
 import { loadLegalRules } from "./load-legal-rules";
+import { createQueries, createRepository } from "./repository";
 import {
   EMBEDDING_DIMENSIONS,
   kvedCodes,
@@ -104,6 +105,59 @@ test("an old code finds its new codes and a new code finds its old ones", async 
   // After the full import 01.28 is here too.
   const backCodes = new Set(back.map((r) => r.code));
   assert.ok(backCodes.has("01.13") && backCodes.has("01.19"));
+});
+
+test("the repository returns the links of old codes and the rules of a day", async (t) => {
+  assert.ok(config.devDatabaseUrl);
+  const repository = createRepository(config.devDatabaseUrl);
+  t.after(() => repository.close());
+
+  const links = await repository.findKvedLinks(["01.19", "99.99"]);
+  assert.deepEqual(
+    links.map((link) => [link.kvedCode, link.naceCode, link.sectionCode]),
+    [
+      ["01.19", "01.13", "A"],
+      ["01.19", "01.19", "A"],
+    ],
+  );
+
+  assert.equal(await repository.hasKvedCodes(), true);
+  assert.deepEqual(await repository.findSingleTaxRules("2026-12-31"), []);
+});
+
+test("the rules query skips superseded, expired and seeded rules", async () => {
+  await accepts(async (tx) => {
+    const versions = [
+      { version: 1, message: "wrong", supersededAt: new Date() },
+      { version: 2, message: "old", validTo: "2027-06-30" },
+      { version: 3, message: "new", validFrom: "2027-07-01" },
+    ];
+    for (const values of versions) {
+      const legalRuleId = await insertRule(tx, values);
+      await tx.insert(legalRuleNaceCodes).values([
+        { legalRuleId, naceCode: "01.11", effect: "blocked" },
+        { legalRuleId, naceCode: "01.12", effect: "allowed", condition: "c" },
+      ]);
+    }
+    const { findSingleTaxRules } = createQueries(tx);
+    const messagesOn = async (day: string) =>
+      (await findSingleTaxRules(day))
+        .filter((found) => found.ruleId === rule.ruleId)
+        .map((found) => found.message);
+    assert.deepEqual(await messagesOn("2026-12-31"), []);
+    assert.deepEqual(await messagesOn("2027-06-30"), ["old"]);
+    assert.deepEqual(await messagesOn("2027-07-01"), ["new"]);
+
+    const found = await findSingleTaxRules("2027-07-01");
+    assert.ok(!found.some(({ ruleId }) => ruleId.startsWith("dev.")));
+    assert.deepEqual(
+      new Set(found.find(({ ruleId }) => ruleId === rule.ruleId)?.codes),
+      new Set([
+        { naceCode: "01.11", effect: "blocked" },
+        { naceCode: "01.12", effect: "allowed", condition: "c" },
+      ]),
+    );
+  });
 });
 
 test("the date query finds the version of the seeded rule that applies on a day", async () => {

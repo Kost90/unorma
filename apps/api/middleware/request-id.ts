@@ -1,5 +1,5 @@
 import { defineMiddleware } from "hono/handler";
-import type { AppEnv } from "../types";
+import type { AppEnv } from "../lib/types";
 
 export const requestId = defineMiddleware<AppEnv>(async (c, next) => {
   // The Lambda ID is also in the START and REPORT lines of CloudWatch.
