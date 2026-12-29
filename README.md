@@ -99,8 +99,8 @@ fixtures/              Shared JSON fixtures for Python and TS tests             
 evals/                 Evals for the AI features                                 planned
 infra/                 Terraform
   bootstrap/           S3 bucket that holds the Terraform state                  set up
-  app/                 Site, API, ЄДР table (not used yet): modules/, envs/prod/ set up
-.github/workflows/     CI (GitHub Actions): ci.yml                               set up
+  app/                 Site and API: modules/, envs/prod/                        set up
+.github/workflows/     GitHub Actions: ci.yml (checks), deploy.yml (releases)    set up
 ```
 
 TypeScript packages are pnpm workspaces (`apps/*`, `packages/*`). Internal packages have no build step:

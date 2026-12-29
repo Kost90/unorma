@@ -6,13 +6,12 @@ with its own state:
 | Stack            | What it manages                       | State key                     |
 | ---------------- | ------------------------------------- | ----------------------------- |
 | `bootstrap/`     | the S3 bucket for all Terraform state | `bootstrap/terraform.tfstate` |
-| `app/envs/prod/` | the production site, API, ЄДР table   | `app/prod/terraform.tfstate`  |
+| `app/envs/prod/` | the production site and API           | `app/prod/terraform.tfstate`  |
 
 `app/modules/` holds the building blocks. They have no state and are never applied on their own:
 
 - `static_site`: a private S3 bucket behind CloudFront;
-- `lambda_function`: a Node.js function on arm64 with its role, logs and Function URL;
-- `dynamodb_table`: a provisioned table with string keys `PK` and `SK`.
+- `lambda_function`: a Node.js function on arm64 with its role, logs and Function URL.
 
 State lives in the bucket `unorma-tfstate-117070723012`: versioned, encrypted (SSE-S3), closed to public
 access, TLS only. Locking uses a `.tflock` file next to the state (`use_lockfile`), so there is no DynamoDB
@@ -23,6 +22,9 @@ table.
 A merge to `main` deploys the API code and the site: `ci.yml` calls `.github/workflows/deploy.yml` after `CI OK` is green.
 GitHub gets short-lived AWS credentials through OIDC for the role `unorma-prod-github-deploy` (`github_deploy.tf`); there
 are no AWS keys in GitHub. The role can only update the API function, the files of the site and the state.
+
+The plan runs with `-refresh=false`, but the AWS provider still reads some resources, such as a DynamoDB table. If the plan
+fails with `AccessDenied` after you add a resource, give the role that one read right in `github_deploy.tf`.
 
 The deploy stops, without changing anything, when:
 
@@ -184,42 +186,21 @@ that is already loaded cannot be edited: you can only set its `validTo` or repla
 
 ## Destroy
 
-This deletes the ЄДР table with all its data, the site, and the API with its logs. The parameters in Parameter Store stay. The
+This deletes the site and the API with its logs. The parameters in Parameter Store stay. The
 next `apply` creates new URLs. Build the API first, as in "Daily use", then run the steps one at a time from
 `infra/app/envs/prod`.
 
-1. Turn off the deletion protection of the table; `destroy` fails while it is on. Skip this step if the stack
-   was applied with `edr_deletion_protection=false`.
-
-   ```sh
-   terraform plan -var "app_version=$(git rev-parse --short HEAD)" \
-     -var edr_deletion_protection=false -out=app.tfplan
-   ```
-
-   Read the plan: the only expected change is `deletion_protection_enabled`. Then apply it:
-
-   ```sh
-   terraform apply app.tfplan
-   ```
-
-2. Empty the site bucket: S3 does not delete a bucket with files in it.
+1. Empty the site bucket: S3 does not delete a bucket with files in it.
 
    ```sh
    aws s3 rm "s3://$(terraform output -raw site_bucket_name)" --recursive
    ```
 
-3. Read the list of resources before you answer `yes`.
+2. Read the list of resources before you answer `yes`.
 
    ```sh
-   terraform destroy -var "app_version=$(git rev-parse --short HEAD)" -var edr_deletion_protection=false
+   terraform destroy -var "app_version=$(git rev-parse --short HEAD)"
    ```
-
-A later plan without `edr_deletion_protection` turns the protection on again.
-
-The rest of this section applies only once the ЄДР import exists; it is postponed (root `CLAUDE.md`, "MVP scope").
-The new table is empty, but the ЄДР import compares with its previous dump and would write only the differences.
-Before the next import delete the previous and any pending dump in `scripts/edr-import/data/`, so that it loads
-everything.
 
 ## Lambda concurrency
 

@@ -17,8 +17,3 @@ output "api_url" {
   description = "Public URL of the API, with a trailing slash."
   value       = module.api.function_url
 }
-
-output "edr_table_name" {
-  description = "DynamoDB table with the ЄДР data."
-  value       = module.edr_table.table_name
-}

@@ -27,18 +27,6 @@ module "site" {
   bucket_name = "${local.name}-site-${data.aws_caller_identity.current.account_id}"
 }
 
-# A copy of the ЄДР. Not used yet: the import is postponed (CLAUDE.md, "MVP scope").
-# The key design is described in CLAUDE.md, "Data storage".
-module "edr_table" {
-  source = "../../modules/dynamodb_table"
-
-  name           = "${local.name}-edr"
-  read_capacity  = var.edr_read_capacity
-  write_capacity = var.edr_write_capacity
-
-  deletion_protection = var.edr_deletion_protection
-}
-
 module "api" {
   source = "../../modules/lambda_function"
 
@@ -54,12 +42,6 @@ module "api" {
   )
 
   policy_statements = [
-    # Read only: the import script writes to the table with its own credentials. No dynamodb:Scan.
-    {
-      sid       = "ReadEdr"
-      actions   = ["dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query"]
-      resources = [module.edr_table.table_arn]
-    },
     # Exactly these parameters. No kms:Decrypt: the default key alias/aws/ssm does not need it.
     {
       sid     = "ReadSecrets"
