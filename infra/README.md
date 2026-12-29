@@ -18,6 +18,40 @@ State lives in the bucket `unorma-tfstate-117070723012`: versioned, encrypted (S
 access, TLS only. Locking uses a `.tflock` file next to the state (`use_lockfile`), so there is no DynamoDB
 table.
 
+## Automatic deploy
+
+A merge to `main` deploys the API code and the site: `ci.yml` calls `.github/workflows/deploy.yml` after `CI OK` is green.
+GitHub gets short-lived AWS credentials through OIDC for the role `unorma-prod-github-deploy` (`github_deploy.tf`); there
+are no AWS keys in GitHub. The role can only update the API function, the files of the site and the state.
+
+The deploy stops, without changing anything, when:
+
+- the plan changes more than the code and `APP_VERSION` of the API. Apply the infrastructure by hand ("Daily use");
+- there are migrations newer than the deployed version. Apply them ("Migrate the production database").
+
+Do either one before the merge where possible, from the branch that will be merged; a migration must also work with
+the old code, which is still running. If the branch has both, migrate first: a manual `apply` makes the branch the deployed
+version, and the deploy no longer sees its migrations as new.
+
+To start a stopped deploy, use Actions, Deploy, Run workflow, branch `main`. After a migration also tick "All new migrations
+are applied to production", or it stops again. Before that check that nobody has merged another migration.
+
+The deploy does not notice a changed `classifier.json` or `single-tax-rules.json`. Load them by hand with `pnpm db-import`
+and `pnpm db-import-rules` ("Migrate the production database").
+
+If the deploy fails at "Check the API" or later, the new API is already live and the site is still old; nothing is rolled
+back. Fix the cause, for example a missing secret, and choose "Re-run failed jobs", or roll back.
+
+Before a manual `plan` take the latest `main` and build the API again: an older checkout would bring the old code back.
+Merge with a merge commit, not a squash: after a manual deploy from a branch the check for migrations needs its commit
+in the history of `main`.
+
+To roll back, revert the pull request on GitHub and merge the revert. Two cases need more:
+
+- the pull request had a migration: restore its files in `packages/db/migrations` in the revert, or CI fails. The database
+  stays migrated, so also keep the matching changes in `packages/db/schema`;
+- it changed the infrastructure: apply the reverted code by hand, as for any other change in `infra/`.
+
 ## Daily use
 
 Needs Terraform 1.17 or newer and AWS credentials for the account. Choose the profile with `AWS_PROFILE`; a
@@ -40,8 +74,8 @@ terraform apply app.tfplan
 ```
 
 Before a commit: `terraform fmt -recursive infra` from the repo root, and `terraform validate` in the stack.
-The pre-commit hook and CI check the formatting; only CI runs `validate`. CI has no access to AWS, so `plan`
-and `apply` are run locally.
+The pre-commit hook and CI check the formatting; only CI runs `validate`. The checks in CI have no access to AWS, and
+the automatic deploy releases only code, so `plan` and `apply` for the infrastructure are run locally.
 
 After a provider upgrade (`terraform init -upgrade`), record the checksums for macOS and Linux and commit
 `.terraform.lock.hcl`:
@@ -50,12 +84,13 @@ After a provider upgrade (`terraform init -upgrade`), record the checksums for m
 terraform providers lock -platform=darwin_arm64 -platform=linux_amd64
 ```
 
-The API URL is public and has no per-IP limit yet.
+The API URL is public. The API limits requests per IP, but each running instance counts on its own, so the limit only
+slows down a single client. "Lambda concurrency" below explains what caps the cost.
 
 ## Upload the site
 
-The site must be a static export (`output: "export"` in `apps/web/next.config.ts`, not set yet), built into
-`apps/web/out`. From `infra/app/envs/prod`:
+The automatic deploy does this. By hand: the site is a static export, built into `apps/web/out` with
+`pnpm --filter @unorma/web build`. From `infra/app/envs/prod`:
 
 ```sh
 OUT=../../../../apps/web/out
@@ -96,6 +131,7 @@ them with `data "aws_ssm_parameter"`: the values would end up in the state.
 | `/unorma/prod/database-url`            | `DATABASE_URL_PARAM`               |
 | `/unorma/prod/telegram-bot-token`      | `TELEGRAM_BOT_TOKEN_PARAM`         |
 | `/unorma/prod/telegram-webhook-secret` | `TELEGRAM_WEBHOOK_SECRET_PARAM`    |
+| `/unorma/prod/turnstile-secret-key`    | `TURNSTILE_SECRET_KEY_PARAM`       |
 
 Create each one in the console (Systems Manager, Parameter Store), so that the value stays out of the shell
 history: tier Standard, type SecureString, the default key `alias/aws/ssm`. With another key the role would
@@ -110,7 +146,7 @@ aws ssm describe-parameters --region eu-central-1 \
 To add a secret, create the parameter and add its name to `secret_parameters` in `envs/prod/main.tf`,
 then plan and apply. For the API to read it, also add the key to `SecretsSchema` in `apps/api/load-config.ts`.
 
-The API reads the keys of `SecretsSchema` (only `DATABASE_URL` so far) once per cold start. Create their parameters
+The API reads the keys of `SecretsSchema` (`DATABASE_URL` and `TURNSTILE_SECRET_KEY` so far) once per cold start. Create their parameters
 before the deploy: if one is missing or invalid, the whole API fails to start, `/health` included, and the log
 names the key. Running instances keep the old value after a parameter changes.
 
@@ -187,8 +223,10 @@ everything.
 
 ## Lambda concurrency
 
-The account quota is 10 parallel executions, so nothing can be reserved: AWS rejects it. After the quota is
-raised, set `api_reserved_concurrency` in `envs/prod/variables.tf`. To ask for the increase:
+The number of parallel executions caps the Lambda bill under a flood of requests: AWS answers the rest with 429 without
+running the code. The account quota is 10, and for now it is that cap; nothing can be reserved, AWS rejects it. A higher
+quota removes the cap, so set `api_reserved_concurrency` in `envs/prod/variables.tf` and apply as soon as the quota is
+raised. To ask for the increase:
 
 ```sh
 aws service-quotas request-service-quota-increase --region eu-central-1 \

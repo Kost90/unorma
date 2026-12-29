@@ -2,6 +2,7 @@
 node_modules/
 dist/
 .next/
+apps/web/out/
 .turbo/
 *.tsbuildinfo
 coverage/
@@ -54,3 +55,4 @@ FOP.zip
 .claude/settings.local.json
 
 apps/web/AGENTS.md
+todo.md

@@ -6,24 +6,34 @@ const URL = "postgresql://user:secret@localhost/db";
 const noFetch = () => Promise.reject(new Error("Parameter Store must not be called"));
 
 test("local: reads the value from the environment", async () => {
-  const config = await loadConfig({ DEV_DATABASE_URL: URL }, noFetch);
+  const env = { DEV_DATABASE_URL: URL, TURNSTILE_SECRET_KEY: "key" };
+  const config = await loadConfig(env, noFetch);
   assert.equal(config.databaseUrl, URL);
+  assert.equal(config.turnstileSecretKey, "key");
   assert.equal(config.appVersion, "dev");
 });
 
 test("lambda: reads the value by the parameter name", async () => {
-  const env = { DATABASE_URL_PARAM: "/test/database-url" };
+  const env = {
+    DATABASE_URL_PARAM: "/test/database-url",
+    TURNSTILE_SECRET_KEY_PARAM: "/test/turnstile-secret-key",
+  };
   const config = await loadConfig(env, async (names) => {
-    assert.deepEqual(names, ["/test/database-url"]);
-    return new Map([["/test/database-url", URL]]);
+    assert.deepEqual(names, ["/test/database-url", "/test/turnstile-secret-key"]);
+    return new Map([
+      ["/test/database-url", URL],
+      ["/test/turnstile-secret-key", "key"],
+    ]);
   });
   assert.equal(config.databaseUrl, URL);
+  assert.equal(config.turnstileSecretKey, "key");
 });
 
 test("lambda: the parameter wins over the local value", async () => {
   const env = {
     DATABASE_URL_PARAM: "/test/database-url",
     DEV_DATABASE_URL: "postgresql://localhost/dev",
+    TURNSTILE_SECRET_KEY: "key",
   };
   const config = await loadConfig(env, async () => new Map([["/test/database-url", URL]]));
   assert.equal(config.databaseUrl, URL);

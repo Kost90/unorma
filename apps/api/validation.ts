@@ -1,7 +1,9 @@
 import { sValidator } from "@hono/standard-validator";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { API_ERROR_CODES } from "@unorma/shared";
+import type { Context } from "hono";
 import { errorResponse } from "./errors";
+import type { AppEnv } from "./types";
 
 type IssuePath = StandardSchemaV1.Issue["path"];
 
@@ -17,7 +19,7 @@ function toPath(path: IssuePath): (string | number)[] {
  * data (ПІБ, phone, email).
  */
 export const validateJson = <Schema extends StandardSchemaV1>(schema: Schema) =>
-  sValidator("json", schema, (result, c) => {
+  sValidator("json", schema, (result, c: Context<AppEnv>) => {
     if (result.success) {
       return undefined;
     }
