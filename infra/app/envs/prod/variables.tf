@@ -11,21 +11,3 @@ variable "api_reserved_concurrency" {
   type        = number
   default     = null
 }
-
-variable "edr_read_capacity" {
-  description = "RCU of the ЄДР table; 25 is free."
-  type        = number
-  default     = 25
-}
-
-variable "edr_write_capacity" {
-  description = "WCU of the ЄДР table; 25 is free. Can be raised for the first import and then lowered again."
-  type        = number
-  default     = 25
-}
-
-variable "edr_deletion_protection" {
-  description = "Blocks deletion of the ЄДР table. Set to false only to destroy the stack on purpose."
-  type        = bool
-  default     = true
-}

@@ -53,16 +53,16 @@ evals/                 Evals for the AI features (code suggestions, agent answer
 infra/                 Terraform, one state per stack (`bootstrap`, `app/envs/prod`)
   bootstrap/           S3 bucket that holds the Terraform state
   app/
-    modules/           static_site, lambda_function, dynamodb_table
+    modules/           static_site, lambda_function
     envs/prod/         The production stack: wires the modules together
 .github/workflows/     GitHub Actions: ci.yml (checks), deploy.yml (the API code and the site, after a merge to main)
 ```
 
 ## Data storage
 
-- **DynamoDB** (`unorma-prod-edr`), postponed (see "MVP scope"), the table is not used yet: a copy of the whole ЄДР,
-  legal entities and ФОП. Each item keeps only what the check needs: name or ПІБ, status, КВЕД codes, oblast,
-  registration date.
+- **DynamoDB**, postponed (see "MVP scope"): there is no table now. The Terraform module `dynamodb_table` was removed; take
+  it from git history (`0b19080`) when the import starts. Planned content: a copy of the whole ЄДР, legal entities and
+  ФОП. Each item keeps only what the check needs: name or ПІБ, status, КВЕД codes, oblast, registration date.
 - **PostgreSQL** (Neon + pgvector): rules; the КВЕД-2010 → NACE 2.1-UA table; the NACE code list with vectors;
   leads and subscriptions; later the document chunks for RAG and the state of the LangGraph agent.
 
