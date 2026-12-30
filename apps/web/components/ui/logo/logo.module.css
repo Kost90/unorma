@@ -1,0 +1,45 @@
+.logo {
+  display: inline-flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+
+.mark::after {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+}
+
+.name {
+  font-size: 22px;
+  color: var(--color-text);
+  letter-spacing: -0.03em;
+}
+
+@media (width < 22.5em) {
+  .name {
+    display: none;
+  }
+}

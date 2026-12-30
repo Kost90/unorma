@@ -1,7 +1,38 @@
+.checker {
+  /* A gap under the sticky header after a jump to the anchor. */
+  scroll-margin-top: 24px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(32px, 4vw, 56px);
+  align-items: start;
+}
+
 .card {
   padding: clamp(16px, 2.4vw, 24px);
   background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.actions > :is(a, button) {
+  flex: 1 1 auto;
+  /* The buttons grow anyway, and the text fits in one line on a 320px screen. */
+  padding-inline: 8px;
+}
+
+@media (width >= 64em) {
+  .columns {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
 }

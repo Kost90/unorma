@@ -8,32 +8,28 @@
 
 .row {
   display: flex;
-  gap: 16px;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
-  height: var(--header-height);
+  /* The border of the header is the last pixel of its height. */
+  height: calc(var(--header-height) - 1px);
 }
 
-.logo {
-  font-size: var(--text-lg);
-  font-weight: 800;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.nav {
-  display: none;
-  gap: 24px;
-}
-
-@media (min-width: 900px) {
-  .nav {
-    display: flex;
+/* The breakpoints are in em: with a larger font in the browser the compact layout starts earlier. */
+@media (width < 64em) {
+  /* The burger comes last on the screen, but right before its menu in the DOM, for the Tab order. */
+  .action {
+    order: 1;
+    margin-left: auto;
   }
 }
 
-.link {
-  font-weight: 600;
-  color: var(--color-text);
-  text-decoration: none;
+@media (width < 27.5em) {
+  /* Hidden only visually: screen readers still get the full text. */
+  .actionDetail {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

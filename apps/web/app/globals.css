@@ -8,26 +8,39 @@
   --color-muted: #5b6178;
   --color-background: #ffffff;
   --color-surface: #f3f6ff;
+  --color-surface-light: #f8faff;
   --color-border: #e4e9f7;
+  --color-border-light: #eef2fc;
   --color-border-strong: #d5dcee;
+  --color-accent: #f5b000;
   --color-ok: #166534;
   --color-ok-soft: #dcfce7;
+  --color-ok-accent: #22c55e;
   --color-warning: #7a5200;
   --color-warning-soft: #fff3cc;
 
   --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
+  --text-control: 0.9375rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
+  --text-lead: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  --text-eyebrow: clamp(1.125rem, 1.8vw, 1.375rem);
   --text-section-title: clamp(2rem, 4.2vw, 3.25rem);
   --text-hero-title: clamp(2.5rem, 6vw, 4.75rem);
 
+  --radius-xs: 8px;
   --radius-sm: 10px;
+  --radius-control: 12px;
   --radius-md: 14px;
   --radius-lg: 24px;
+  --radius-xl: 32px;
   --radius-full: 999px;
 
   --shadow-card: 0 18px 40px -12px rgb(26 86 255 / 20%), 0 2px 6px rgb(28 31 59 / 5%);
+  --shadow-preview: 0 30px 60px -24px rgb(28 31 59 / 28%), 0 4px 12px rgb(28 31 59 / 6%);
+  --shadow-badge: 0 10px 24px -10px rgb(28 31 59 / 25%);
 
   --container-width: 1200px;
   --container-padding: clamp(20px, 5vw, 48px);
@@ -44,6 +57,12 @@
 html {
   /* The sticky header must not cover the section an anchor leads to. */
   scroll-padding-top: var(--header-height);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {

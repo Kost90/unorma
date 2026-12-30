@@ -4,7 +4,7 @@ import { ComingSoon } from "@/features/coming-soon";
 import { Faq } from "@/features/faq";
 import { Footer } from "@/features/footer";
 import { Header } from "@/features/header";
-import { Hero } from "@/features/hero";
+import { Hero, ReportPreview } from "@/features/hero";
 import { HowItWorks } from "@/features/how-it-works";
 import { LawyerHelp } from "@/features/lawyer-help";
 import { ReportExample } from "@/features/report-example";
@@ -18,7 +18,7 @@ export default function HomePage() {
       <Header />
       <main>
         <Hero>
-          <Checker />
+          <Checker aside={<ReportPreview />} />
         </Hero>
         <Sources />
         <HowItWorks />

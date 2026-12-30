@@ -7,13 +7,15 @@ import "./globals.css";
 const manrope = Manrope({ subsets: ["latin", "cyrillic"], variable: "--font-manrope" });
 
 export const metadata: Metadata = {
-  title: SITE_NAME,
-  description: "Перевірка КВЕД-2010 → NACE 2.1-UA і права на єдиний податок",
+  title: `Нові КВЕД 2027: перевірка переходу на NACE 2.1-UA | ${SITE_NAME}`,
+  description:
+    "Безкоштовно перевірте, яким кодам NACE 2.1-UA відповідають ваші КВЕДи з 2027 року, чи збережеться єдиний податок і що робити ФОП та ТОВ. Результат за 2 хвилини.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="uk" className={manrope.variable}>
+    // The attribute keeps the smooth scroll for anchors only: Next.js turns it off when the route changes.
+    <html lang="uk" className={manrope.variable} data-scroll-behavior="smooth">
       <body>{children}</body>
     </html>
   );

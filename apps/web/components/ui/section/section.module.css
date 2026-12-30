@@ -8,4 +8,6 @@
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.03em;
+  /* With a large browser font a long word can be wider than a phone screen. */
+  overflow-wrap: break-word;
 }
