@@ -1,3 +1,4 @@
+import { DocumentCheckIcon, Icon } from "@/components/ui/icon";
 import { StatusBadge } from "@/components/ui/status-badge";
 import styles from "./report-preview.module.css";
 
@@ -16,21 +17,7 @@ export function ReportPreview() {
       <div className={styles["card"]}>
         <div className={styles["header"]}>
           <span className={styles["headerIcon"]}>
-            <svg
-              aria-hidden="true"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-              <path d="M14 3v5h5" />
-              <path d="m9 14 2 2 4-4" />
-            </svg>
+            <DocumentCheckIcon size={22} />
           </span>
           <div>
             <p className={styles["title"]}>Звіт перевірки</p>
@@ -46,19 +33,10 @@ export function ReportPreview() {
       </div>
       <p className={styles["badge"]}>
         <span className={styles["badgeIcon"]}>
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          >
+          <Icon size={16}>
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
-          </svg>
+          </Icon>
         </span>
         Звіт за 2 хвилини
       </p>

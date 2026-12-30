@@ -4,8 +4,8 @@ import { SINGLE_TAX_PROFILES, type SingleTaxProfile } from "@unorma/shared/const
 import type { KvedEntry, MappingResponse } from "@unorma/shared/schemas";
 import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ArrowIcon } from "@/components/ui/arrow-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ArrowIcon } from "@/components/ui/icon";
 import { SECTION_IDS } from "@/constants";
 import { HttpError } from "@/lib/fetch-json";
 import type { LoadState } from "@/types";
