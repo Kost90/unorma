@@ -1,6 +1,49 @@
 .sources {
-  padding-block: 24px;
-  text-align: center;
+  padding-block: 20px;
   background: var(--color-surface);
   border-block: 1px solid var(--color-border);
+}
+
+.row,
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: center;
+  justify-content: center;
+}
+
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--text-control);
+  font-weight: 700;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-primary);
+}
+
+.link {
+  display: block;
+  padding: 7px 14px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+}
+
+.link:hover {
+  border-color: currentcolor;
 }

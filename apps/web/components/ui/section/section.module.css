@@ -2,12 +2,28 @@
   padding-block: var(--section-padding);
 }
 
-.title {
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   max-width: 680px;
+}
+
+.title {
   font-size: var(--text-section-title);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.03em;
   /* With a large browser font a long word can be wider than a phone screen. */
   overflow-wrap: break-word;
+}
+
+.lead {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.content {
+  margin-top: 48px;
 }
