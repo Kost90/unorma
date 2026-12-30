@@ -1,0 +1,115 @@
+/* The burger and the links are laid out by the row of the header. */
+.menu {
+  display: contents;
+}
+
+.burger {
+  display: inline-flex;
+  flex: none;
+  order: 2;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.burger:hover {
+  background: var(--color-surface);
+}
+
+.burger path {
+  transform-origin: 12px 12px;
+}
+
+.burger[aria-expanded="true"] path:nth-child(1) {
+  transform: rotate(45deg) translateY(5px);
+}
+
+.burger[aria-expanded="true"] path:nth-child(2) {
+  opacity: 0;
+}
+
+.burger[aria-expanded="true"] path:nth-child(3) {
+  transform: rotate(-45deg) translateY(-5px);
+}
+
+.link {
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-primary);
+}
+
+@media (width < 64em) {
+  .nav {
+    position: absolute;
+    /* 1px: the border of the header stays visible. */
+    inset: calc(100% + 1px) 0 auto;
+    /* Slides out from under the content of the header. */
+    z-index: -1;
+    max-height: calc(100dvh - var(--header-height));
+    padding: 8px var(--container-padding) 16px;
+    overflow-y: auto;
+    visibility: hidden;
+    background: var(--color-background);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-card);
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+
+  .burger[aria-expanded="true"] + .nav {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  .link {
+    display: block;
+    padding-block: 14px;
+    font-size: var(--text-lg);
+  }
+
+  .link + .link {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (width < 64em) and (prefers-reduced-motion: no-preference) {
+  .nav[data-animated="true"] {
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms ease-out,
+      visibility 200ms;
+  }
+
+  .burger path {
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms ease-out;
+  }
+}
+
+@media (width >= 64em) {
+  .burger {
+    display: none;
+  }
+
+  .nav {
+    display: flex;
+    gap: 32px;
+  }
+
+  .link {
+    font-size: var(--text-control);
+  }
+}

@@ -1,4 +1,6 @@
 .card {
+  /* A gap under the sticky header after a jump to the anchor. */
+  scroll-margin-top: 24px;
   padding: clamp(16px, 2.4vw, 24px);
   background: var(--color-background);
   border: 1px solid var(--color-border);

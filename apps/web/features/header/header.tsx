@@ -1,31 +1,24 @@
+import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { SECTION_IDS, SITE_NAME } from "@/constants";
+import { Logo } from "@/components/ui/logo";
+import { SECTION_IDS } from "@/constants";
 import styles from "./header.module.css";
-
-const NAV_LINKS = [
-  { sectionId: SECTION_IDS.howItWorks, label: "Як це працює" },
-  { sectionId: SECTION_IDS.report, label: "Що перевіряємо" },
-  { sectionId: SECTION_IDS.audience, label: "Для бухгалтерів" },
-  { sectionId: SECTION_IDS.faq, label: "Питання" },
-  { sectionId: SECTION_IDS.check, label: "Перевірити КВЕДи" },
-];
+import { Menu } from "./menu";
 
 export function Header() {
   return (
     <header className={styles["header"]}>
       <Container>
         <div className={styles["row"]}>
-          <a href={`#${SECTION_IDS.top}`} className={styles["logo"]}>
-            {SITE_NAME}
-          </a>
-          {/* TODO: a burger menu for narrow screens, where the links are hidden. */}
-          <nav className={styles["nav"]} aria-label="Головне меню">
-            {NAV_LINKS.map(({ sectionId, label }) => (
-              <a key={sectionId} href={`#${sectionId}`} className={styles["link"]}>
-                {label}
-              </a>
-            ))}
-          </nav>
+          <Logo />
+          <Menu />
+          <div className={styles["action"]}>
+            <ButtonLink href={`#${SECTION_IDS.check}`} size="small">
+              <span>
+                Перевірити<span className={styles["actionDetail"]}> КВЕДи</span>
+              </span>
+            </ButtonLink>
+          </div>
         </div>
       </Container>
     </header>
