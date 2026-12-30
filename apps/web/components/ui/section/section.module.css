@@ -2,6 +2,10 @@
   padding-block: var(--section-padding);
 }
 
+.surface {
+  background: var(--color-surface);
+}
+
 .header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
