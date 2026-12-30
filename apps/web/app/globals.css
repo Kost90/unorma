@@ -10,6 +10,7 @@
   --color-surface: #f3f6ff;
   --color-border: #e4e9f7;
   --color-border-strong: #d5dcee;
+  --color-accent: #f5b000;
   --color-ok: #166534;
   --color-ok-soft: #dcfce7;
   --color-warning: #7a5200;
@@ -17,12 +18,14 @@
 
   --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-sm: 0.875rem;
+  --text-control: 0.9375rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
   --text-section-title: clamp(2rem, 4.2vw, 3.25rem);
   --text-hero-title: clamp(2.5rem, 6vw, 4.75rem);
 
   --radius-sm: 10px;
+  --radius-control: 12px;
   --radius-md: 14px;
   --radius-lg: 24px;
   --radius-full: 999px;
@@ -44,6 +47,12 @@
 html {
   /* The sticky header must not cover the section an anchor leads to. */
   scroll-padding-top: var(--header-height);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {

@@ -5,6 +5,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   border: 0;
 }
@@ -22,6 +23,8 @@
 }
 
 .primary:hover {
+  /* Repeated for links: the global `a:hover` would change it. */
+  color: var(--color-on-primary);
   background: var(--color-primary-hover);
 }
 
@@ -31,7 +34,16 @@
 }
 
 .secondary:hover {
+  color: var(--color-primary);
   background: var(--color-primary-soft);
+}
+
+.small {
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: var(--text-control);
+  white-space: nowrap;
+  border-radius: var(--radius-control);
 }
 
 .icon {
