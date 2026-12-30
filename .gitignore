@@ -12,6 +12,8 @@ coverage/
 .env.*
 !.env.example
 .envrc
+!apps/web/.env.development
+!apps/web/.env.production
 
 # Python
 .venv/

@@ -1,0 +1,63 @@
+.title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+
+.stage {
+  padding: 20px;
+  background: var(--color-surface-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-sm);
+  border-radius: var(--radius-full);
+}
+
+.stage:nth-child(1) .number {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.stage:nth-child(2) .number {
+  background: var(--color-accent);
+}
+
+.stage:nth-child(3) .number {
+  background: var(--color-ok-accent);
+}
+
+.steps {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  margin: 14px 0 0;
+  font-size: var(--text-control);
+}

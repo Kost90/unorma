@@ -1,8 +1,9 @@
+import { StatusBadge } from "@/components/ui/status-badge";
 import styles from "./report-preview.module.css";
 
 /** Must agree with the classifier and the single-tax rules: visitors can check the same codes. */
 const ROWS = [
-  { subject: "85.59 → 85.59", status: "ok", label: "Переходить без змін" },
+  { subject: "85.59 → 85.59", status: "ok", label: "Номер коду не зміниться" },
   { subject: "96.02 → 2 варіанти", status: "warning", label: "Потрібен ваш вибір" },
   { subject: "Єдиний податок, 2 група", status: "ok", label: "Обмежень не знайдено" },
 ] as const;
@@ -38,7 +39,7 @@ export function ReportPreview() {
         </div>
         {ROWS.map(({ subject, status, label }) => (
           <p key={subject} className={styles["row"]}>
-            {subject} <span className={`${styles["status"]} ${styles[status]}`}>{label}</span>
+            {subject} <StatusBadge tone={status}>{label}</StatusBadge>
           </p>
         ))}
         <p className={styles["note"]}>План дій: 3 етапи</p>

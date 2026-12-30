@@ -1,29 +1,47 @@
-import type { KvedEntry } from "@unorma/shared/schemas";
+import type { SingleTaxProfile } from "@unorma/shared/constants";
+import type { MappingResponse } from "@unorma/shared/schemas";
 import { Button } from "@/components/ui/button";
+import { buildActionPlan } from "../lib/build-action-plan";
+import { ActionPlan } from "./action-plan";
+import { ProfilePicker } from "./profile-picker";
 import styles from "./report.module.css";
+import { ReportItem } from "./report-item";
 
 type ReportProps = {
-  codes: readonly KvedEntry[];
+  mapping: MappingResponse;
+  profile: SingleTaxProfile;
+  onProfileChange: (profile: SingleTaxProfile) => void;
   onBack: () => void;
 };
 
-// TODO: a placeholder. Show the answer of POST /mapping. When the report grows, load it with `import()` together with
-// the request, so that its code stays out of the first load.
-export function Report({ codes, onBack }: ReportProps) {
+// TODO: when the report grows, load it with `import()` together with the request, so that its code stays out of the
+// first load.
+export function Report({ mapping, profile, onProfileChange, onBack }: ReportProps) {
+  const { items, rules, rulesDate } = mapping;
+
   return (
     <div className={styles["report"]}>
-      <h2 className={styles["title"]}>Звіт перевірки</h2>
-      <p className={styles["note"]}>Звіт ще в розробці. Ви вибрали такі коди:</p>
-      <ul className={styles["codes"]}>
-        {codes.map(({ code, title }) => (
-          <li key={code}>
-            <strong>{code}</strong> {title}
-          </li>
+      <div>
+        <h2 className={styles["title"]}>Звіт перевірки</h2>
+        <p className={styles["note"]}>
+          Правила єдиного податку станом на {rulesDate.split("-").reverse().join(".")}
+        </p>
+      </div>
+      <ProfilePicker value={profile} onChange={onProfileChange} />
+      <ul className={styles["items"]}>
+        {items.map((item) => (
+          <ReportItem key={item.kvedCode} item={item} rules={rules} profile={profile} />
         ))}
       </ul>
-      <Button variant="secondary" onClick={onBack}>
-        Змінити коди
-      </Button>
+      <ActionPlan stages={buildActionPlan(items, profile)} />
+      <p className={styles["note"]}>
+        Результати перевірки мають інформаційний характер і не є юридичною консультацією.
+      </p>
+      <div>
+        <Button variant="secondary" onClick={onBack}>
+          Змінити коди
+        </Button>
+      </div>
     </div>
   );
 }
