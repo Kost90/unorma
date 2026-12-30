@@ -93,41 +93,6 @@
   border-radius: var(--radius-md);
 }
 
-.status {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding: 5px 10px;
-  font-size: var(--text-xs);
-  border-radius: var(--radius-full);
-}
-
-.status::before {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  content: "";
-  border-radius: var(--radius-full);
-}
-
-.ok {
-  color: var(--color-ok);
-  background: var(--color-ok-soft);
-}
-
-.ok::before {
-  background: var(--color-ok-accent);
-}
-
-.warning {
-  color: var(--color-warning);
-  background: var(--color-warning-soft);
-}
-
-.warning::before {
-  background: var(--color-accent);
-}
-
 .badge {
   position: absolute;
   top: -6px;

@@ -229,7 +229,7 @@ pnpm typecheck         # `typecheck` (tsc) in every package
 pnpm test              # `test` in every package that has one
 pnpm build             # `build` in every package that has one
 pnpm dev-api           # local API on http://localhost:8787 (tsx watch, needs DEV_DATABASE_URL and TURNSTILE_SECRET_KEY in the root .env)
-pnpm dev-web           # Next.js on http://localhost:3000
+pnpm dev-web           # Next.js on http://localhost:3000 (checking codes needs dev-api too)
 pnpm db-generate       # write a migration for the changes in packages/db/schema (no database needed)
 pnpm db-migrate        # apply migrations to DEV_DATABASE_URL (MIGRATION_DATABASE_URL wins if set)
 pnpm db-seed           # a few test rows per table, dev only, safe to repeat
@@ -298,7 +298,8 @@ export function mapKvedCode(code: KvedCode): NaceMapping {
   same pattern: one `config.py` built on pydantic-settings.
   Every variable a config reads is listed by name, without a value, in the root `.env.example`. Locally
   the API loads the root `.env` (`--env-file-if-exists=../../.env` in its `dev` script); Next.js reads only
-  `apps/web/.env*`.
+  `apps/web/.env*`. `apps/web/.env.development` and `.env.production` are committed and hold only public `NEXT_PUBLIC_`
+  values, never secrets; `apps/web/env.d.ts` declares them, because Next.js inlines only `process.env.NAME` with a dot.
   API secrets are the keys of `SecretsSchema` in `apps/api/config/load-config.ts`. In the Lambda `<KEY>_PARAM` holds the
   Parameter Store name and the value is read once per cold start; locally `<KEY>` holds the value itself, or the
   name in `LOCAL_NAMES`: `DATABASE_URL` comes from `DEV_DATABASE_URL`. Make a key required only together with the
