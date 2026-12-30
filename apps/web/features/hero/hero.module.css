@@ -1,5 +1,51 @@
 .hero {
-  padding-block: var(--section-padding);
+  position: relative;
+  /* Keeps the negative z-index of the circles inside the section. */
+  isolation: isolate;
+  padding-block: clamp(40px, 7vw, 88px) clamp(56px, 8vw, 104px);
+}
+
+/* Clips the circles. The section itself must not clip: the list of suggestions can go below its edge. */
+.decor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* The browser would keep the lower circle in place and scroll the page while the form grows. */
+  overflow-anchor: none;
+  overflow: hidden;
+}
+
+.decor::before,
+.decor::after {
+  position: absolute;
+  content: "";
+  border-radius: var(--radius-full);
+}
+
+.decor::before {
+  top: -300px;
+  right: -240px;
+  width: 620px;
+  height: 620px;
+  background: var(--color-surface);
+}
+
+.decor::after {
+  bottom: 60px;
+  left: -60px;
+  width: 140px;
+  height: 140px;
+  border: 18px solid var(--color-warning-soft);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+  max-width: 880px;
+  margin: 0 auto clamp(40px, 5vw, 56px);
+  text-align: center;
 }
 
 .title {
@@ -7,10 +53,30 @@
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.035em;
-  text-align: center;
 }
 
-.form {
-  max-width: 640px;
-  margin: 48px auto 0;
+.eyebrow {
+  display: block;
+  margin-bottom: 14px;
+  font-size: var(--text-eyebrow);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-primary);
+  letter-spacing: -0.01em;
+}
+
+.highlight {
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.lead {
+  max-width: 720px;
+  font-size: var(--text-lead);
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.noWrap {
+  white-space: nowrap;
 }

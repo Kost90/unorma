@@ -20,6 +20,7 @@ type ComboboxProps = {
   listLabel: string;
   placeholder: string;
   hint: string;
+  error?: string | null;
   query: string;
   /** Already filtered by the query. The list is open only while there are any. */
   options: readonly ComboboxOption[];
@@ -36,6 +37,7 @@ export function Combobox({
   listLabel,
   placeholder,
   hint,
+  error = null,
   query,
   options,
   isReadOnly = false,
@@ -100,6 +102,12 @@ export function Combobox({
       <label htmlFor={`${id}-input`} className={styles["label"]}>
         {label}
       </label>
+      {/* Above the input: the open list would cover it below. */}
+      {error !== null && (
+        <p id={`${id}-error`} role="alert" className={styles["error"]}>
+          {error}
+        </p>
+      )}
       <div className={styles["field"]}>
         <input
           ref={inputRef}
@@ -111,7 +119,8 @@ export function Combobox({
           aria-expanded={isListOpen}
           aria-controls={`${id}-list`}
           aria-activedescendant={activeOption && toElementId(activeOption)}
-          aria-describedby={`${id}-hint`}
+          aria-describedby={error === null ? `${id}-hint` : `${id}-error ${id}-hint`}
+          aria-invalid={error !== null}
           autoComplete="off"
           spellCheck={false}
           placeholder={placeholder}

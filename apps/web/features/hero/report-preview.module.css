@@ -1,0 +1,174 @@
+.preview {
+  position: relative;
+  min-width: 0;
+  padding-block: 30px;
+  margin: 0;
+}
+
+.preview::before {
+  position: absolute;
+  inset: 0 6%;
+  content: "";
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-xl);
+  transform: rotate(-3deg);
+}
+
+.accentDot,
+.okDot {
+  position: absolute;
+  border-radius: var(--radius-full);
+}
+
+.accentDot {
+  top: 8px;
+  right: 4%;
+  width: 28px;
+  height: 28px;
+  background: var(--color-accent);
+}
+
+.okDot {
+  bottom: 6px;
+  left: 10%;
+  width: 18px;
+  height: 18px;
+  background: var(--color-ok-accent);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 460px;
+  padding: 24px;
+  margin-inline: auto;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-preview);
+}
+
+.header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 6px;
+}
+
+.headerIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-control);
+}
+
+.title {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.note {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  font-size: var(--text-control);
+  font-weight: 700;
+  background: var(--color-surface-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+}
+
+.status {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 10px;
+  font-size: var(--text-xs);
+  border-radius: var(--radius-full);
+}
+
+.status::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  content: "";
+  border-radius: var(--radius-full);
+}
+
+.ok {
+  color: var(--color-ok);
+  background: var(--color-ok-soft);
+}
+
+.ok::before {
+  background: var(--color-ok-accent);
+}
+
+.warning {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.warning::before {
+  background: var(--color-accent);
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 14px 8px 8px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-badge);
+  rotate: -4deg;
+}
+
+.badgeIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  border-radius: var(--radius-xs);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .badge {
+    animation: float 2s ease-in-out infinite alternate;
+  }
+}
+
+/* Only `translate`: the compositor moves the badge without layout or repaint. */
+@keyframes float {
+  from {
+    translate: 0 3px;
+  }
+
+  to {
+    translate: 0 -5px;
+  }
+}

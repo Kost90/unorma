@@ -3,6 +3,14 @@
   font-weight: 700;
 }
 
+.error {
+  margin-top: 4px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-warning);
+  overflow-wrap: break-word;
+}
+
 .field {
   position: relative;
   margin-top: 8px;
@@ -10,6 +18,8 @@
 
 .input {
   width: 100%;
+  /* When the focus scrolls to the input, the label and the error above it must be visible too. */
+  scroll-margin-top: 8rem;
   height: 56px;
   padding-inline: 16px;
   /* iOS zooms the page in when the text of a focused input is smaller than 16px. */
