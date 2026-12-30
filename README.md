@@ -29,7 +29,7 @@ pnpm dev-api      # API on http://localhost:8787 (tsx watch)
 pnpm dev-web      # web app on http://localhost:3000 (Next.js)
 ```
 
-The web app runs without environment variables. The API and the `db-*` commands need
+The web app needs no setup, but checking codes in it also needs the local API. The API and the `db-*` commands need
 `DEV_DATABASE_URL` in the root `.env`, and the API also needs `TURNSTILE_SECRET_KEY`
 (see [Environment variables](#environment-variables)).
 
@@ -117,7 +117,9 @@ in the repo root (ignored by git) and fill it in. Where each app looks for it:
 - **API** (`pnpm dev-api`): loads the root `.env` (`--env-file-if-exists=../../.env`); needs `DEV_DATABASE_URL` and
   `TURNSTILE_SECRET_KEY` (a test key, see `.env.example`).
 - **Database** (`pnpm db-*`): the root `.env` too.
-- **Web** (Next.js): reads `.env*` only from its own folder, so put its variables in `apps/web/.env.local`.
+- **Web** (Next.js): reads `.env*` only from its own folder. `apps/web/.env.development` (`pnpm dev-web`, tests) and
+  `apps/web/.env.production` (`pnpm build`) are committed: everything in them ends up in the browser, so never put a
+  secret there. Override a value locally in `apps/web/.env.local`.
 - **Python projects**: no `config.py` yet; when added, it reads a `.env` in the project's own folder
   through pydantic-settings.
 

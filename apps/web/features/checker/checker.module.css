@@ -31,6 +31,22 @@
   padding-inline: 8px;
 }
 
+/* Only while Cloudflare asks for a click: the widget is always there, but usually invisible. */
+.turnstile {
+  margin-top: 16px;
+}
+
+.status:not(:empty) {
+  margin-top: 12px;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.requestError {
+  margin-top: 12px;
+  color: var(--color-danger);
+}
+
 @media (width >= 64em) {
   .columns {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "test": "tsx --test \"{app,components,features,hooks,lib}/**/*.test.{ts,tsx}\"",
+    "test": "tsx --env-file=.env.development --test \"{app,components,features,hooks,lib}/**/*.test.{ts,tsx}\"",
     "lint": "biome check .",
     "typecheck": "next typegen && tsc"
   },

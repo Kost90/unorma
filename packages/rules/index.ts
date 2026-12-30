@@ -1,11 +1,9 @@
 import type {
   RuleFinding,
-  SINGLE_TAX_PROFILES,
+  SingleTaxProfile,
   SingleTaxRule,
   SingleTaxVerdict,
 } from "@unorma/shared";
-
-type Profile = (typeof SINGLE_TAX_PROFILES)[number];
 
 const NACE_START = "2027-01-01";
 
@@ -24,7 +22,7 @@ export function rulesDateFor(now: Date): string {
 export function checkSingleTax(
   codePath: readonly string[],
   rules: readonly SingleTaxRule[],
-  profile: Profile,
+  profile: SingleTaxProfile,
 ): SingleTaxVerdict {
   const findings = rules
     .filter(

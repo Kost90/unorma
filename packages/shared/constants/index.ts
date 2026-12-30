@@ -79,3 +79,5 @@ export const SINGLE_TAX_PROFILES = [
   { entityType: "fop", taxGroup: 3 },
   { entityType: "tov", taxGroup: 3 },
 ] as const;
+
+export type SingleTaxProfile = (typeof SINGLE_TAX_PROFILES)[number];

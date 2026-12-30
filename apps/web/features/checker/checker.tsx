@@ -1,36 +1,51 @@
 "use client";
 
-import type { KvedEntry } from "@unorma/shared/schemas";
+import { SINGLE_TAX_PROFILES, type SingleTaxProfile } from "@unorma/shared/constants";
+import type { KvedEntry, MappingResponse } from "@unorma/shared/schemas";
 import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowIcon } from "@/components/ui/arrow-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SECTION_IDS } from "@/constants";
+import { HttpError } from "@/lib/fetch-json";
 import type { LoadState } from "@/types";
 import styles from "./checker.module.css";
 import { CodePicker, findSelectionError } from "./code-picker";
+import { getMappingResult } from "./lib/get-mapping-result";
+import { getTurnstileToken } from "./lib/get-turnstile-token";
 import { Report } from "./report";
 
 /** `aside`: stands next to the form. The report takes the place of both. */
 export function Checker({ aside }: { aside: ReactNode }) {
   const rootRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const turnstileRef = useRef<HTMLDivElement>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [report, setReport] = useState<LoadState<MappingResponse>>({ status: "idle" });
+  const isLoading = report.status === "loading";
+  const [isClickNeeded, setIsClickNeeded] = useState(false);
+  // Here and not in the report: the choice must survive a return to the form.
+  const [profile, setProfile] = useState<SingleTaxProfile>(SINGLE_TAX_PROFILES[1]);
   const [codes, setCodes] = useState<KvedEntry[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [report, setReport] = useState<LoadState<readonly KvedEntry[]>>({ status: "idle" });
+
+  function clearErrors() {
+    setError(null);
+    setRequestError(null);
+  }
 
   function changeCodes(next: KvedEntry[]) {
     setCodes(next);
-    setError(null);
+    clearErrors();
   }
 
   function changeQuery(next: string) {
     setQuery(next);
-    setError(null);
+    clearErrors();
   }
 
-  function changeReport(next: LoadState<readonly KvedEntry[]>) {
+  function changeReport(next: LoadState<MappingResponse>) {
     // At once: a screen reader must hear the new label of the section when the focus comes.
     flushSync(() => setReport(next));
     // The pressed button disappears, and the keyboard focus would be lost with it.
@@ -38,7 +53,14 @@ export function Checker({ aside }: { aside: ReactNode }) {
     rootRef.current?.scrollIntoView();
   }
 
-  function submit() {
+  /** The API writes its messages for the user, in Ukrainian. */
+  function getErrorMessage(err: unknown): string {
+    const apiMessage = err instanceof HttpError ? err.apiError?.message : undefined;
+    return apiMessage ?? "Не вдалося виконати перевірку. Перевірте з’єднання та спробуйте ще раз";
+  }
+
+  async function submit() {
+    clearErrors();
     const selectionError = findSelectionError(codes, query);
     if (selectionError !== null) {
       // At once: the error moves the input, and the focus must scroll to its final place.
@@ -46,8 +68,24 @@ export function Checker({ aside }: { aside: ReactNode }) {
       inputRef.current?.focus();
       return;
     }
-    // TODO: send the codes to POST /mapping, show "loading" and "error", and give the answer to the report.
-    changeReport({ status: "ready", data: codes });
+
+    const container = turnstileRef.current;
+    if (container === null) return;
+    setReport({ status: "loading" });
+    try {
+      const token = await getTurnstileToken(container, setIsClickNeeded);
+      const data = await getMappingResult({ kvedCodes: codes.map(({ code }) => code) }, token);
+      changeReport({ status: "ready", data });
+    } catch (err) {
+      setRequestError(getErrorMessage(err));
+      setReport({ status: "error" });
+    }
+  }
+
+  function getLoadingText(): string {
+    return isClickNeeded
+      ? "Підтвердьте, що ви не робот: поставте позначку над кнопкою."
+      : "Звіряємо коди з таблицею відповідності. Це займе кілька секунд.";
   }
 
   const isReportOpen = report.status === "ready";
@@ -61,27 +99,49 @@ export function Checker({ aside }: { aside: ReactNode }) {
       tabIndex={-1}
     >
       {isReportOpen ? (
-        <Report codes={report.data} onBack={() => changeReport({ status: "idle" })} />
+        <Report
+          mapping={report.data}
+          profile={profile}
+          onProfileChange={setProfile}
+          onBack={() => changeReport({ status: "idle" })}
+        />
       ) : (
         <div className={styles["columns"]}>
           <div className={styles["card"]}>
-            <CodePicker
-              inputRef={inputRef}
-              value={codes}
-              onChange={changeCodes}
-              query={query}
-              onQueryChange={changeQuery}
-              error={error}
-            />
+            {/* Only the picker: the button keeps the focus, and Turnstile may ask for a click. */}
+            <div inert={isLoading}>
+              <CodePicker
+                inputRef={inputRef}
+                value={codes}
+                onChange={changeCodes}
+                query={query}
+                onQueryChange={changeQuery}
+                error={error}
+              />
+            </div>
+            <div ref={turnstileRef} className={isClickNeeded ? styles["turnstile"] : undefined} />
             <div className={styles["actions"]}>
-              <Button onClick={submit}>
-                Перевірити безкоштовно
-                <ArrowIcon size={18} />
+              <Button isLoading={isLoading} onClick={() => void submit()}>
+                {isLoading ? (
+                  "Перевіряємо…"
+                ) : (
+                  <>
+                    Перевірити безкоштовно <ArrowIcon size={18} />
+                  </>
+                )}
               </Button>
               <ButtonLink href={`#${SECTION_IDS.howItWorks}`} variant="secondary">
                 Як це працює
               </ButtonLink>
             </div>
+            <div role="status" className={styles["status"]}>
+              {isLoading ? getLoadingText() : null}
+            </div>
+            {requestError !== null && (
+              <p role="alert" className={styles["requestError"]}>
+                {requestError}
+              </p>
+            )}
           </div>
           {aside}
         </div>
