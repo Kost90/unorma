@@ -15,7 +15,8 @@ The product UI is in Ukrainian. Copy and page sections follow the design in `Uno
 - When no new code is found for an old one, ask the AI to suggest codes. Answers are grounded in a RAG index
   of legal texts with links to the articles.
 - The КВЕД-2010 → NACE 2.1-UA correspondence table lives in Postgres and is also exported as static JSON,
-  so the web app can read it without calling the database.
+  so the web app can read it without calling the database. The code suggestions in the input search
+  `/kved-codes.json` in the browser: `next build` makes it from `classifier.json` (only the КВЕД-2010 codes).
 - A LangGraph agent watches for changes in the law and keeps the RAG index up to date.
 - Report with a status for each code, a 3-stage action plan, a lead form (lawyer help), and a subscription
   (Telegram / email).
@@ -34,6 +35,11 @@ The product UI is in Ukrainian. Copy and page sections follow the design in `Uno
 apps/
   api/                 AWS Lambda handlers (TypeScript, Node.js)
   web/                 Next.js: landing page and checker UI
+    app/               routes only: page.tsx puts the features together. globals.css holds the design tokens
+    features/          one folder per page section (header, hero, checker, faq, ...) with its own logic
+    components/ui/     reusable UI without domain knowledge (Button, Section, Combobox, ...)
+    lib/  hooks/       shared code, e.g. lib/fetch-json.ts. hooks/ appears with the first shared hook
+    constants.ts  types.ts
   mcp/                 MCP server (TypeScript)
 packages/
   shared/              Zod schemas, shared types and constants for every TS app
@@ -150,6 +156,16 @@ DynamoDB keys (strings `PK` and `SK`). The ЄДР import and search are postpone
 - **Web (`apps/web`)**: Next.js 16 (App Router, Turbopack). `transpilePackages` compiles `@unorma/shared`.
   Static export (`output: "export"`, built into `out/`), served from S3 and CloudFront: no server features of Next.js.
   `next-env.d.ts` is generated (`next typegen`), so the `typecheck` script runs `next typegen && tsc`.
+  - Imports go one way: `app` → `features` → `components/ui`, `hooks`, `lib`, `constants.ts`, `types.ts`. A feature never
+    imports another feature, and only its `index.ts` is public. Biome checks this for `@/…` imports; inside a feature use
+    relative ones, and do not reach another feature through them.
+  - A feature made of others: independent ones are connected in `app/page.tsx` through `children` or props
+    (`<Hero><Checker /></Hero>`). Parts that share state are submodules of one feature (`checker/code-picker/`): the
+    parent holds the state, and submodules do not import each other. A part that a second feature needs moves up.
+  - A feature has its own `hooks/`, `lib/`, `constants.ts` or `types.ts` only when it needs them. Tests sit next to the code.
+  - Styles are CSS Modules. Colors, radii, shadows and shared sizes come from the tokens in `app/globals.css` through
+    `var(--…)`; no raw colors in modules.
+  - Requests go through `fetchJson` (`lib/fetch-json.ts`), which checks the answer with a Zod schema.
 - **Database (`packages/db`)**: Drizzle ORM on Postgres 18 (Neon) with pgvector. Change the tables in `schema/`, then
   run `pnpm db-generate` and commit the SQL in `migrations/`; never edit a migration that has been applied. If another
   migration was merged first, delete yours and generate it again: Drizzle skips a migration older than the last one.
