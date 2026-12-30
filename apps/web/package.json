@@ -20,6 +20,7 @@
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@unorma/rules": "workspace:*",
     "tsx": "^4.23.16"
   }
 }

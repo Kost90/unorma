@@ -1,3 +1,6 @@
-.noWrap {
-  white-space: nowrap;
+/* On a phone with a large browser font the name alone can be wider than the screen, so there it may wrap. */
+@media (width >= 16em) {
+  .noWrap {
+    white-space: nowrap;
+  }
 }

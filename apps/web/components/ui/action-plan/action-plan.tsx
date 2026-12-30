@@ -1,7 +1,8 @@
-import type { ActionPlanStage } from "@unorma/shared/schemas";
 import styles from "./action-plan.module.css";
 
-export function ActionPlan({ stages }: { stages: readonly ActionPlanStage[] }) {
+type Stage = { stage: number; title: string; steps: readonly string[] };
+
+export function ActionPlan({ stages }: { stages: readonly Stage[] }) {
   return (
     <div>
       <h3 className={styles["title"]}>План переходу на нові КВЕДи</h3>
