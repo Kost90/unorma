@@ -21,6 +21,11 @@
   --color-danger: #b91c1c;
   --color-danger-soft: #fee2e2;
   --color-danger-accent: #ef4444;
+  --color-decor-purple: #b266f2;
+  --color-decor-purple-text: #7e22ce;
+  --color-decor-red: #f0435a;
+  --color-decor-red-text: #c81e3a;
+  --color-decor-yellow: #ffc531;
 
   --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-xs: 0.8125rem;
@@ -37,12 +42,14 @@
   --radius-sm: 10px;
   --radius-control: 12px;
   --radius-md: 14px;
+  --radius-card: 20px;
   --radius-lg: 24px;
   --radius-xl: 32px;
   --radius-full: 999px;
 
   --shadow-card: 0 18px 40px -12px rgb(26 86 255 / 20%), 0 2px 6px rgb(28 31 59 / 5%);
   --shadow-preview: 0 30px 60px -24px rgb(28 31 59 / 28%), 0 4px 12px rgb(28 31 59 / 6%);
+  --shadow-tile: 0 10px 28px -18px rgb(28 31 59 / 22%);
   --shadow-badge: 0 10px 24px -10px rgb(28 31 59 / 25%);
 
   --container-width: 1200px;

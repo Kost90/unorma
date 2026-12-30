@@ -1,0 +1,75 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* Cards of one row have the same height, also inside a list item. */
+  height: 100%;
+  padding: 24px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-tile);
+}
+
+.card::after {
+  width: 42%;
+  height: 4px;
+  margin-top: auto;
+  content: "";
+  background: var(--card-accent);
+  border-radius: var(--radius-full);
+}
+
+.purple {
+  --card-accent: var(--color-decor-purple);
+  --card-accent-text: var(--color-decor-purple-text);
+}
+
+.red {
+  --card-accent: var(--color-decor-red);
+  --card-accent-text: var(--color-decor-red-text);
+}
+
+.yellow {
+  --card-accent: var(--color-decor-yellow);
+  --card-accent-text: var(--color-warning);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--card-accent);
+  border-radius: var(--radius-sm);
+}
+
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  color: var(--card-accent-text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.35;
+  /* With a large browser font a long word can be wider than the card. */
+  overflow-wrap: break-word;
+}
+
+.text {
+  font-size: var(--text-control);
+  line-height: 1.6;
+  color: var(--color-muted);
+}

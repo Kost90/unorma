@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { Icon } from "@/components/ui/icon";
 import { SECTION_IDS } from "@/constants";
 import styles from "./menu.module.css";
 
@@ -73,19 +74,11 @@ export function Menu() {
           setIsOpen(!isOpen);
         }}
       >
-        <svg
-          aria-hidden="true"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        >
+        <Icon size={22} strokeWidth={2}>
           <path d="M4 7h16" />
           <path d="M4 12h16" />
           <path d="M4 17h16" />
-        </svg>
+        </Icon>
       </button>
       <nav
         id={navId}

@@ -1,8 +1,8 @@
 import type { SingleTaxProfile } from "@unorma/shared/constants";
 import type { MappingResponse } from "@unorma/shared/schemas";
+import { ActionPlan } from "@/components/ui/action-plan";
 import { Button } from "@/components/ui/button";
 import { buildActionPlan } from "../lib/build-action-plan";
-import { ActionPlan } from "./action-plan";
 import { ProfilePicker } from "./profile-picker";
 import styles from "./report.module.css";
 import { ReportItem } from "./report-item";
