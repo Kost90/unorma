@@ -1,0 +1,6 @@
+.sources {
+  padding-block: 24px;
+  text-align: center;
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-border);
+}

@@ -1,8 +1,35 @@
+import { Audience } from "@/features/audience";
+import { Checker } from "@/features/checker";
+import { ComingSoon } from "@/features/coming-soon";
+import { Faq } from "@/features/faq";
+import { Footer } from "@/features/footer";
+import { Header } from "@/features/header";
+import { Hero } from "@/features/hero";
+import { HowItWorks } from "@/features/how-it-works";
+import { LawyerHelp } from "@/features/lawyer-help";
+import { ReportExample } from "@/features/report-example";
+import { Sources } from "@/features/sources";
+import { Subscribe } from "@/features/subscribe";
+
+// TODO: most sections have only a title so far. Their content follows `Unorma — лендинг.html`.
 export default function HomePage() {
-  // Placeholder: the landing page follows `Unorma — лендинг.html` and is a separate task.
   return (
-    <main>
-      <h1>Unorma</h1>
-    </main>
+    <>
+      <Header />
+      <main>
+        <Hero>
+          <Checker />
+        </Hero>
+        <Sources />
+        <HowItWorks />
+        <ReportExample />
+        <Audience />
+        <ComingSoon />
+        <LawyerHelp />
+        <Faq />
+        <Subscribe />
+      </main>
+      <Footer />
+    </>
   );
 }

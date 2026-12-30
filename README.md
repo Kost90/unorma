@@ -106,6 +106,9 @@ infra/                 Terraform
 TypeScript packages are pnpm workspaces (`apps/*`, `packages/*`). Internal packages have no build step:
 apps import their TypeScript sources through the workspace.
 
+The code input on the site searches in the browser, without the API: `next build` writes the КВЕД-2010 codes from
+`classifier.json` to `/kved-codes.json` (`apps/web/app/kved-codes.json/route.ts`).
+
 ## Environment variables
 
 [.env.example](.env.example) lists every variable name the code reads, without values. Copy it to `.env`
