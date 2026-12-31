@@ -3,6 +3,8 @@
 }
 
 .continued {
+  /* A gap under the sticky header after a jump to the anchor. */
+  scroll-margin-top: 24px;
   padding-top: 0;
 }
 
@@ -34,4 +36,21 @@
 
 .content {
   margin-top: 48px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 64px;
+}
+
+.split .content {
+  margin-top: 0;
+}
+
+@media (width >= 64em) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
 }

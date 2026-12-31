@@ -11,6 +11,8 @@ type SectionProps = {
   tone?: "default" | "surface";
   /** No space above: for a section that follows another one with the same background. */
   isContinued?: boolean;
+  /** "split": on wide screens the title stands to the left of the content. */
+  layout?: "stacked" | "split";
   children?: ReactNode;
 };
 
@@ -20,6 +22,7 @@ export function Section({
   id,
   tone = "default",
   isContinued = false,
+  layout = "stacked",
   children,
 }: SectionProps) {
   const titleId = useId();
@@ -29,13 +32,15 @@ export function Section({
   return (
     <section id={id} className={classNames.join(" ")} aria-labelledby={titleId}>
       <Container>
-        <div className={styles["header"]}>
-          <h2 id={titleId} className={styles["title"]}>
-            {title}
-          </h2>
-          {lead !== undefined && <p className={styles["lead"]}>{lead}</p>}
+        <div className={layout === "split" ? styles["split"] : undefined}>
+          <div className={styles["header"]}>
+            <h2 id={titleId} className={styles["title"]}>
+              {title}
+            </h2>
+            {lead !== undefined && <p className={styles["lead"]}>{lead}</p>}
+          </div>
+          {children !== undefined && <div className={styles["content"]}>{children}</div>}
         </div>
-        {children !== undefined && <div className={styles["content"]}>{children}</div>}
       </Container>
     </section>
   );
