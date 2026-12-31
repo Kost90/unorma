@@ -11,7 +11,6 @@ import { ReportExample } from "@/features/report-example";
 import { Sources } from "@/features/sources";
 import { Subscribe } from "@/features/subscribe";
 
-// TODO: Subscribe has only a title so far. Its content follows `Unorma — лендинг.html`.
 export default function HomePage() {
   return (
     <>

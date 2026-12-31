@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/ui/icon";
 import { SECTION_IDS } from "@/constants";
-import { HttpError } from "@/lib/fetch-json";
+import { getErrorMessage } from "@/lib/get-error-message";
 import type { LoadState } from "@/types";
 import styles from "./checker.module.css";
 import { CodePicker, findSelectionError } from "./code-picker";
@@ -53,12 +53,6 @@ export function Checker({ aside }: { aside: ReactNode }) {
     rootRef.current?.scrollIntoView();
   }
 
-  /** The API writes its messages for the user, in Ukrainian. */
-  function getErrorMessage(err: unknown): string {
-    const apiMessage = err instanceof HttpError ? err.apiError?.message : undefined;
-    return apiMessage ?? "Не вдалося виконати перевірку. Перевірте з’єднання та спробуйте ще раз";
-  }
-
   async function submit() {
     clearErrors();
     const selectionError = findSelectionError(codes, query);
@@ -77,7 +71,12 @@ export function Checker({ aside }: { aside: ReactNode }) {
       const data = await getMappingResult({ kvedCodes: codes.map(({ code }) => code) }, token);
       changeReport({ status: "ready", data });
     } catch (err) {
-      setRequestError(getErrorMessage(err));
+      setRequestError(
+        getErrorMessage(
+          err,
+          "Не вдалося виконати перевірку. Перевірте з’єднання та спробуйте ще раз",
+        ),
+      );
       setReport({ status: "error" });
     }
   }

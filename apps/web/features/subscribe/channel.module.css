@@ -1,0 +1,85 @@
+.channel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.channel > button,
+.result > a {
+  /* They fill the row anyway. The text of the Telegram button fits in one line on a 360px screen. */
+  padding-inline: 8px;
+}
+
+/* When the text wraps, the icon must not shrink. */
+.channel > button > svg,
+.result > a > svg {
+  flex: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.row > button {
+  flex: 1 0 auto;
+  /* Room for the longer loading label: otherwise the button could move to a second row on submit. */
+  min-width: 12rem;
+}
+
+.input {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 56px;
+  padding-inline: 18px;
+  /* iOS zooms the page in when the text of a focused input is smaller than 16px. */
+  font-size: 1rem;
+  background: var(--color-background);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.input:read-only {
+  background: var(--color-surface-light);
+}
+
+.note {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* The element must stay in the page for screen readers, but without the gap of the grid. */
+.live:empty {
+  position: absolute;
+}
+
+.error {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 20px;
+  overflow-wrap: break-word;
+  background: var(--color-background);
+  border-radius: var(--radius-card);
+}
+
+.resultTitle {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.result > :is(a, button) {
+  margin-top: 8px;
+}

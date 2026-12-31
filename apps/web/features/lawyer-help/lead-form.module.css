@@ -48,12 +48,12 @@
   accent-color: var(--color-on-primary);
 }
 
-.status {
+.note {
   font-size: var(--text-sm);
 }
 
 /* The element must stay in the page for screen readers, but without the gap of the grid. */
-.status:empty {
+.live:empty {
   position: absolute;
 }
 
