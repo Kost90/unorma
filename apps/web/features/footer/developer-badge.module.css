@@ -1,0 +1,82 @@
+.badge {
+  display: inline-flex;
+  gap: 16px;
+  align-items: center;
+  justify-self: start;
+  max-width: 100%;
+  padding: 14px 24px 14px 14px;
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.badge:hover {
+  color: var(--color-text);
+  border-color: var(--color-primary-border);
+  box-shadow: var(--shadow-tile);
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-on-primary);
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-decor-purple-text));
+  border-radius: var(--radius-md);
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.role {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.name {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.action {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.arrow {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .badge {
+    transition:
+      border-color 200ms ease-out,
+      box-shadow 200ms ease-out;
+  }
+
+  .arrow {
+    transition: transform 200ms ease-out;
+  }
+
+  .badge:hover .arrow {
+    transform: translateX(4px);
+  }
+}
