@@ -11,7 +11,8 @@
 }
 
 .primary,
-.secondary {
+.secondary,
+.inverse {
   min-height: 52px;
   padding-inline: 24px;
   border-radius: var(--radius-md);
@@ -35,6 +36,17 @@
 
 .secondary:hover {
   color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.inverse {
+  min-height: 56px;
+  font-weight: 800;
+  color: var(--color-primary);
+  background: var(--color-background);
+}
+
+.inverse:hover {
   background: var(--color-primary-soft);
 }
 

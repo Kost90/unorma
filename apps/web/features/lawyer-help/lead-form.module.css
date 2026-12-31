@@ -1,0 +1,81 @@
+.form,
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  font-size: var(--text-control);
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  height: 56px;
+  padding-inline: 18px;
+  /* iOS zooms the page in when the text of a focused input is smaller than 16px. */
+  font-size: 1rem;
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+.input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.consent {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-on-primary);
+}
+
+.status {
+  font-size: var(--text-sm);
+}
+
+/* The element must stay in the page for screen readers, but without the gap of the grid. */
+.status:empty {
+  position: absolute;
+}
+
+.error {
+  padding: 10px 14px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-control);
+}
+
+.success {
+  display: grid;
+  gap: 8px;
+  padding: clamp(20px, 3vw, 32px);
+  color: var(--color-text);
+  background: var(--color-background);
+  border-radius: var(--radius-card);
+}
+
+.successTitle {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}

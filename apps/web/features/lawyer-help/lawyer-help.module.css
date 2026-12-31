@@ -1,0 +1,71 @@
+.section {
+  padding-bottom: var(--section-padding);
+}
+
+.card {
+  position: relative;
+  /* Keeps the negative z-index of the circles inside the card. */
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 64px;
+  align-items: center;
+  padding: clamp(28px, 5vw, 64px);
+  /* Not `hidden`: the card could then scroll to the hidden part of the circles. */
+  overflow: clip;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-xl);
+}
+
+.card::before,
+.card::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  border-radius: var(--radius-full);
+}
+
+.card::before {
+  right: -130px;
+  bottom: -170px;
+  width: 340px;
+  height: 340px;
+  background: var(--color-primary-hover);
+}
+
+.card::after {
+  bottom: -70px;
+  left: 38%;
+  width: 160px;
+  height: 160px;
+  border: 22px solid var(--color-primary-hover);
+}
+
+.card :focus-visible {
+  outline-color: var(--color-on-primary);
+}
+
+.intro {
+  display: grid;
+  gap: 16px;
+}
+
+.title {
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+}
+
+.lead {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+}
+
+@media (width >= 56em) {
+  .card {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
