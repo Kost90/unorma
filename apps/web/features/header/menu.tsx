@@ -8,7 +8,7 @@ import styles from "./menu.module.css";
 const NAV_LINKS = [
   { sectionId: SECTION_IDS.howItWorks, label: "Як це працює" },
   { sectionId: SECTION_IDS.report, label: "Що перевіряємо" },
-  { sectionId: SECTION_IDS.audience, label: "Для бухгалтерів" },
+  { sectionId: SECTION_IDS.audience, label: "Для кого" },
   { sectionId: SECTION_IDS.faq, label: "Питання" },
 ];
 

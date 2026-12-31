@@ -1,0 +1,118 @@
+.card {
+  position: relative;
+  /* Keeps the negative z-index of the light inside the card. */
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 24px;
+  overflow: hidden;
+  color: var(--color-inactive-text);
+  background: var(--color-inactive-surface);
+  border: 1.5px dashed var(--color-inactive-border);
+  border-radius: var(--radius-card);
+}
+
+.purple {
+  --card-accent: var(--color-decor-purple);
+}
+
+.red {
+  --card-accent: var(--color-decor-red);
+}
+
+.yellow {
+  --card-accent: var(--color-decor-yellow);
+}
+
+.green {
+  --card-accent: var(--color-decor-green);
+}
+
+.light {
+  --light-size: 360px;
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: var(--light-size);
+  height: var(--light-size);
+  margin: calc(var(--light-size) / -2) 0 0 calc(var(--light-size) / -2);
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--card-accent) 40%, transparent),
+    transparent
+  );
+  opacity: 0;
+}
+
+.top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: var(--color-inactive-fill);
+  border-radius: var(--radius-md);
+}
+
+.title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  /* With a large browser font a long word can be wider than the card. */
+  overflow-wrap: break-word;
+}
+
+.text {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.card[data-lit] {
+  border-color: var(--card-accent);
+}
+
+.card[data-lit] .icon {
+  color: var(--color-text);
+  background: var(--card-accent);
+}
+
+.card[data-lit] .light {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: border-color 0.25s ease;
+  }
+
+  .icon {
+    transition:
+      color 0.25s ease,
+      background-color 0.25s ease;
+  }
+
+  /* Only `translate` and `opacity`: the compositor moves the light without repainting the gradient. */
+  .light {
+    top: 0;
+    left: 0;
+    translate: var(--x, 0) var(--y, 0);
+    transition: opacity 0.25s ease;
+  }
+
+  .card[data-lit] .light {
+    will-change: translate, opacity;
+  }
+}
