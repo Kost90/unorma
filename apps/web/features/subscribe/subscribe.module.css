@@ -1,0 +1,75 @@
+.section {
+  /* A gap under the sticky header after a jump to the anchor. */
+  scroll-margin-top: 24px;
+  padding-bottom: var(--section-padding);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px 56px;
+  align-items: center;
+  padding: clamp(28px, 5vw, 56px);
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+}
+
+.intro {
+  display: grid;
+  gap: 16px;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  color: var(--color-primary);
+  background: var(--color-background);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-tile);
+}
+
+.title {
+  font-size: clamp(1.625rem, 3.2vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+}
+
+.lead {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.divider {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.divider::before,
+.divider::after {
+  flex: 1;
+  height: 1px;
+  content: "";
+  background: var(--color-border-strong);
+}
+
+@media (width >= 56em) {
+  .card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

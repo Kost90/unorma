@@ -4,7 +4,8 @@ import { MAX_LEAD_NAME_LENGTH } from "@unorma/shared/constants";
 import { type SubmitEvent, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { HttpError } from "@/lib/fetch-json";
+import { focusIfLost } from "@/lib/focus-if-lost";
+import { getErrorMessage } from "@/lib/get-error-message";
 import styles from "./lead-form.module.css";
 import { parseContact } from "./lib/parse-contact";
 import { submitLead } from "./lib/submit-lead";
@@ -38,12 +39,6 @@ export function LeadForm() {
     setRequestError(null);
   }
 
-  /** The API writes its messages for the user, in Ukrainian. */
-  function getErrorMessage(err: unknown): string {
-    const apiMessage = err instanceof HttpError ? err.apiError?.message : undefined;
-    return apiMessage ?? "Не вдалося надіслати заявку. Перевірте з’єднання та спробуйте ще раз";
-  }
-
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isLoading) return;
@@ -62,88 +57,94 @@ export function LeadForm() {
       // The browser does not submit the form without the consent: its checkbox is required.
       await submitLead({ name: name.trim(), ...parsedContact, consent: true });
       flushSync(() => setStatus("sent"));
-      // The pressed button disappears, and the keyboard focus would be lost with it.
-      successRef.current?.focus();
+      focusIfLost(successRef.current);
     } catch (err) {
-      setRequestError(getErrorMessage(err));
+      setRequestError(
+        getErrorMessage(
+          err,
+          "Не вдалося надіслати заявку. Перевірте з’єднання та спробуйте ще раз",
+        ),
+      );
       setStatus("idle");
     }
   }
 
-  if (status === "sent") {
-    return (
-      <div ref={successRef} className={styles["success"]} tabIndex={-1}>
-        <h3 className={styles["successTitle"]}>Дякуємо! Заявку надіслано</h3>
-        <p>Юрист зв’яжеться з вами за вказаним контактом.</p>
-      </div>
-    );
-  }
-
   return (
-    <form className={styles["form"]} onSubmit={(event) => void submit(event)}>
-      {/* Only the fields: the button has the focus while the form is being sent. */}
-      <div className={styles["fields"]} inert={isLoading}>
-        <div className={styles["field"]}>
-          <label htmlFor={nameId} className={styles["label"]}>
-            Ваше ім’я
-          </label>
-          <input
-            id={nameId}
-            type="text"
-            autoComplete="name"
-            required
-            // Rejects a name of spaces only.
-            pattern=".*\S.*"
-            title="Вкажіть ваше ім’я"
-            maxLength={MAX_LEAD_NAME_LENGTH}
-            className={styles["input"]}
-            value={name}
-            onChange={(event) => changeName(event.target.value)}
-          />
-        </div>
-        <div className={styles["field"]}>
-          <label htmlFor={contactId} className={styles["label"]}>
-            Телефон або email
-          </label>
-          <input
-            ref={contactRef}
-            id={contactId}
-            type="text"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="+380 або you@mail.com"
-            required
-            pattern=".*\S.*"
-            title={CONTACT_HINT}
-            maxLength={MAX_CONTACT_LENGTH}
-            aria-invalid={contactError !== null}
-            aria-describedby={contactError === null ? undefined : contactErrorId}
-            className={styles["input"]}
-            value={contact}
-            onChange={(event) => changeContact(event.target.value)}
-          />
-          {contactError !== null && (
-            <p id={contactErrorId} role="alert" className={styles["error"]}>
-              {contactError}
-            </p>
-          )}
-        </div>
-        <label className={styles["consent"]}>
-          <input type="checkbox" required />
-          Погоджуюся на обробку персональних даних
-        </label>
-      </div>
-      <Button ref={buttonRef} type="submit" variant="inverse" isLoading={isLoading}>
-        {isLoading ? "Надсилаємо…" : "Залишити заявку"}
-      </Button>
-      <div role="status" className={styles["status"]}>
-        {isLoading ? "Надсилаємо заявку. Це займе кілька секунд." : null}
+    <div className={styles["form"]}>
+      {status !== "sent" && (
+        <form className={styles["form"]} onSubmit={(event) => void submit(event)}>
+          {/* Only the fields: the button has the focus while the form is being sent. */}
+          <div className={styles["fields"]} inert={isLoading}>
+            <div className={styles["field"]}>
+              <label htmlFor={nameId} className={styles["label"]}>
+                Ваше ім’я
+              </label>
+              <input
+                id={nameId}
+                type="text"
+                autoComplete="name"
+                required
+                // Rejects a name of spaces only.
+                pattern=".*\S.*"
+                title="Вкажіть ваше ім’я"
+                maxLength={MAX_LEAD_NAME_LENGTH}
+                className={styles["input"]}
+                value={name}
+                onChange={(event) => changeName(event.target.value)}
+              />
+            </div>
+            <div className={styles["field"]}>
+              <label htmlFor={contactId} className={styles["label"]}>
+                Телефон або email
+              </label>
+              <input
+                ref={contactRef}
+                id={contactId}
+                type="text"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="+380 або you@mail.com"
+                required
+                pattern=".*\S.*"
+                title={CONTACT_HINT}
+                maxLength={MAX_CONTACT_LENGTH}
+                aria-invalid={contactError !== null}
+                aria-describedby={contactError === null ? undefined : contactErrorId}
+                className={styles["input"]}
+                value={contact}
+                onChange={(event) => changeContact(event.target.value)}
+              />
+              {contactError !== null && (
+                <p id={contactErrorId} role="alert" className={styles["error"]}>
+                  {contactError}
+                </p>
+              )}
+            </div>
+            <label className={styles["consent"]}>
+              <input type="checkbox" required />
+              Погоджуюся на обробку персональних даних
+            </label>
+          </div>
+          <Button ref={buttonRef} type="submit" variant="inverse" isLoading={isLoading}>
+            {isLoading ? "Надсилаємо…" : "Залишити заявку"}
+          </Button>
+        </form>
+      )}
+      {/* Always in the page: it also announces the result to a person who has moved on to another section. */}
+      <div role="status" className={styles["live"]}>
+        {isLoading && <p className={styles["note"]}>Надсилаємо заявку. Це займе кілька секунд.</p>}
+        {status === "sent" && (
+          <div ref={successRef} className={styles["success"]} tabIndex={-1}>
+            <h3 className={styles["successTitle"]}>Дякуємо! Заявку надіслано</h3>
+            <p>Юрист зв’яжеться з вами за вказаним контактом.</p>
+          </div>
+        )}
       </div>
       {requestError !== null && (
         <p role="alert" className={styles["error"]}>
           {requestError}
         </p>
       )}
-    </form>
+    </div>
   );
 }
