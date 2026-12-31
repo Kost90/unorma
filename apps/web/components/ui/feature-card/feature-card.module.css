@@ -35,6 +35,28 @@
   --card-accent-text: var(--color-warning);
 }
 
+.pink {
+  --card-accent: var(--color-decor-pink);
+  --card-accent-text: var(--color-decor-pink-text);
+}
+
+.green {
+  --card-accent: var(--color-decor-green);
+  --card-accent-text: var(--color-ok);
+}
+
+.orange {
+  --card-accent: var(--color-decor-orange);
+  --card-accent-text: var(--color-warning);
+}
+
+.top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .icon {
   display: inline-flex;
   flex: none;

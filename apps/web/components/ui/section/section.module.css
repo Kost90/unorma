@@ -2,6 +2,10 @@
   padding-block: var(--section-padding);
 }
 
+.continued {
+  padding-top: 0;
+}
+
 .surface {
   background: var(--color-surface);
 }

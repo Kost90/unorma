@@ -1,0 +1,17 @@
+.tag {
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.4;
+  border-radius: var(--radius-full);
+}
+
+.warning {
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.neutral {
+  color: var(--color-inactive-text);
+  background: var(--color-inactive-fill);
+}

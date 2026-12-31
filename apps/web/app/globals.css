@@ -26,6 +26,14 @@
   --color-decor-red: #f0435a;
   --color-decor-red-text: #c81e3a;
   --color-decor-yellow: #ffc531;
+  --color-decor-pink: #ff6fb5;
+  --color-decor-pink-text: #be185d;
+  --color-decor-green: #2dd07a;
+  --color-decor-orange: #ffa53b;
+  --color-inactive-surface: #f4f5f8;
+  --color-inactive-border: #d3d7e2;
+  --color-inactive-fill: #e4e6ee;
+  --color-inactive-text: #3a3f57;
 
   --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-xs: 0.8125rem;
