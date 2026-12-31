@@ -9,15 +9,25 @@ type SectionProps = {
   id?: string;
   /** "surface": a light blue background. */
   tone?: "default" | "surface";
+  /** No space above: for a section that follows another one with the same background. */
+  isContinued?: boolean;
   children?: ReactNode;
 };
 
-export function Section({ title, lead, id, tone = "default", children }: SectionProps) {
+export function Section({
+  title,
+  lead,
+  id,
+  tone = "default",
+  isContinued = false,
+  children,
+}: SectionProps) {
   const titleId = useId();
-  const className =
-    tone === "surface" ? `${styles["section"]} ${styles["surface"]}` : styles["section"];
+  const classNames = [styles["section"]];
+  if (tone === "surface") classNames.push(styles["surface"]);
+  if (isContinued) classNames.push(styles["continued"]);
   return (
-    <section id={id} className={className} aria-labelledby={titleId}>
+    <section id={id} className={classNames.join(" ")} aria-labelledby={titleId}>
       <Container>
         <div className={styles["header"]}>
           <h2 id={titleId} className={styles["title"]}>

@@ -11,7 +11,7 @@ import { ReportExample } from "@/features/report-example";
 import { Sources } from "@/features/sources";
 import { Subscribe } from "@/features/subscribe";
 
-// TODO: most sections have only a title so far. Their content follows `Unorma — лендинг.html`.
+// TODO: LawyerHelp, Faq and Subscribe have only a title so far. Their content follows `Unorma — лендинг.html`.
 export default function HomePage() {
   return (
     <>
