@@ -2,8 +2,11 @@ import type { ComponentProps } from "react";
 import styles from "./button.module.css";
 
 type ButtonProps = Omit<ComponentProps<"button">, "className"> & {
-  /** "icon": a small round button. It has no text, so give it an `aria-label`. */
-  variant?: "primary" | "secondary" | "icon";
+  /**
+   * "inverse": white, for a blue background.
+   * "icon": a small round button. It has no text, so give it an `aria-label`.
+   */
+  variant?: "primary" | "secondary" | "inverse" | "icon";
   isLoading?: boolean;
 };
 

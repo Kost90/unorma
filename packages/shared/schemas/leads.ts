@@ -1,11 +1,12 @@
 import * as z from "zod/mini";
+import { MAX_LEAD_NAME_LENGTH } from "../constants";
 import { Email, text } from "./primitives";
 
 // TODO(owner): review the lead form fields (draft).
 
 export const LeadRequest = z
   .object({
-    name: text(200),
+    name: text(MAX_LEAD_NAME_LENGTH),
     phone: z.optional(z.string().check(z.trim(), z.regex(/^\+?[\d\s()-]{7,20}$/))),
     email: z.optional(Email),
     message: z.optional(text(2000)),

@@ -72,6 +72,8 @@ export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES
 
 export const MAX_CODES_PER_REQUEST = 7;
 
+export const MAX_LEAD_NAME_LENGTH = 200;
+
 /** Who can be on the single tax: a legal entity only in group 3 (ПКУ, 291.4). */
 export const SINGLE_TAX_PROFILES = [
   { entityType: "fop", taxGroup: 1 },
