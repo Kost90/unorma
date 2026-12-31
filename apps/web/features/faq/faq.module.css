@@ -1,0 +1,74 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.item {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.item[open] {
+  border-color: var(--color-primary-border);
+  box-shadow: var(--shadow-tile);
+}
+
+.summary {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 14px 22px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius-card);
+}
+
+.summary:focus-visible {
+  /* Inside the card: an outer outline would touch the answer. */
+  outline-offset: -4px;
+}
+
+/* Safari shows its own marker even without the list style. */
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.question {
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border-radius: var(--radius-full);
+}
+
+.item[open] .icon {
+  rotate: 180deg;
+}
+
+.answer {
+  padding: 0 22px 22px;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon {
+    transition: rotate 0.2s ease;
+  }
+}
