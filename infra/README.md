@@ -120,9 +120,9 @@ aws s3 sync "$OUT/_next/static" "$BUCKET/_next/static" --delete \
 
 ## Domain
 
-The site opens at `https://unorma.com.ua`; `www.unorma.com.ua` redirects there. The DNS is in Cloudflare and its records
-are added by hand, all with the proxy off ("DNS only"): ACM must see its records, and CloudFront already is the CDN.
-Cloudflare allows a CNAME at `@`; many other DNS providers do not.
+The site opens at `https://unorma.com.ua`; `www.unorma.com.ua` and the `*.cloudfront.net` address redirect there. The DNS
+is in Cloudflare and its records are added by hand, all with the proxy off ("DNS only"): ACM must see its records, and
+CloudFront already is the CDN. Cloudflare allows a CNAME at `@`; many other DNS providers do not.
 
 | Type  | Name                                                 | Target                                           |
 | ----- | ---------------------------------------------------- | ------------------------------------------------ |

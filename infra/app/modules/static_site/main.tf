@@ -98,14 +98,14 @@ resource "aws_cloudfront_function" "rewrite" {
   publish = true
 
   code = <<-JS
-    var redirectHosts = ${jsonencode(var.redirect_domain_names)};
+    var mainHost = ${jsonencode(var.domain_name)};
 
     function handler(event) {
       var request = event.request;
 
-      if (redirectHosts.includes(request.headers.host.value)) {
+      if (request.headers.host.value !== mainHost) {
         var query = request.rawQueryString();
-        var location = ${jsonencode("https://${var.domain_name}")} + request.uri + (query ? "?" + query : "");
+        var location = "https://" + mainHost + request.uri + (query ? "?" + query : "");
         return {
           statusCode: 301,
           statusDescription: "Moved Permanently",

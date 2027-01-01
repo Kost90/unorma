@@ -20,7 +20,7 @@ variable "domain_name" {
 }
 
 variable "redirect_domain_names" {
-  description = "Other domains, such as www. They answer with a permanent redirect to domain_name."
+  description = "Other domains, such as www. Like the *.cloudfront.net one, they redirect to domain_name."
   type        = list(string)
   default     = []
 }

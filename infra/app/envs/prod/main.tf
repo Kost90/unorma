@@ -66,7 +66,7 @@ module "api" {
 
   # The only CORS in production. The API adds its own only in dev.ts: two sets of headers break the browser.
   cors = {
-    allow_origins = ["https://${local.domain}", "https://${module.site.domain_name}"]
+    allow_origins = ["https://${local.domain}"]
     allow_methods = ["GET", "POST"]
     allow_headers = ["content-type", "x-turnstile-token"]
   }
