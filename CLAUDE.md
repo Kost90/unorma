@@ -209,8 +209,8 @@ DynamoDB keys (strings `PK` and `SK`). The ЄДР import and search are postpone
   project; `terraform fmt -check`. It never changes files. Staged files decide which checks run, but tsc,
   ruff and pyright read the whole working tree, so only CI catches a file you forgot to stage. Tests, builds and
   `terraform validate` run only in CI. Never bypass the hooks (`--no-verify`).
-- **Infra**: Terraform (≥ 1.17) in `infra/`, AWS region `eu-central-1` (Frankfurt). `infra/bootstrap` creates
-  the state bucket; product resources go in `infra/app`: reusable modules in `modules/`, one stack per
+- **Infra**: Terraform (≥ 1.17) in `infra/`, AWS region `eu-central-1` (Frankfurt); only the CloudFront certificate is
+  in `us-east-1`. `infra/bootstrap` creates the state bucket; product resources go in `infra/app`: reusable modules in `modules/`, one stack per
   environment in `envs/`. State is in S3 with native locking (`use_lockfile`,
   no DynamoDB); each stack has its own `key` in `backend.tf`. `.terraform.lock.hcl` is committed; state, plan
   files and `*.tfvars` never are. Never write secrets in `.tf` files. Commands and state recovery: `infra/README.md`.

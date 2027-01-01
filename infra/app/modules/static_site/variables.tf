@@ -13,3 +13,19 @@ variable "price_class" {
   type        = string
   default     = "PriceClass_100"
 }
+
+variable "domain_name" {
+  description = "Main domain of the site, without https://."
+  type        = string
+}
+
+variable "redirect_domain_names" {
+  description = "Other domains, such as www. They answer with a permanent redirect to domain_name."
+  type        = list(string)
+  default     = []
+}
+
+variable "certificate_arn" {
+  description = "Issued ACM certificate from us-east-1 that covers domain_name and redirect_domain_names."
+  type        = string
+}
