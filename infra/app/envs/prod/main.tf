@@ -25,6 +25,10 @@ module "site" {
   name = "${local.name}-site"
   # The account ID makes the name globally unique.
   bucket_name = "${local.name}-site-${data.aws_caller_identity.current.account_id}"
+
+  domain_name           = local.domain
+  redirect_domain_names = [local.www_domain]
+  certificate_arn       = aws_acm_certificate_validation.site.certificate_arn
 }
 
 module "api" {
@@ -62,7 +66,7 @@ module "api" {
 
   # The only CORS in production. The API adds its own only in dev.ts: two sets of headers break the browser.
   cors = {
-    allow_origins = ["https://${module.site.domain_name}"]
+    allow_origins = ["https://${local.domain}"]
     allow_methods = ["GET", "POST"]
     allow_headers = ["content-type", "x-turnstile-token"]
   }

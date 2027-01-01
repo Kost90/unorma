@@ -93,13 +93,26 @@ resource "aws_cloudfront_origin_access_control" "site" {
 # The code is inline because Biome would report `handler` in a .js file as an unused function.
 resource "aws_cloudfront_function" "rewrite" {
   name    = "${var.name}-rewrite"
-  comment = "Maps page paths to the .html files of the Next.js export"
+  comment = "Redirects to the main domain, maps page paths to the .html files"
   runtime = "cloudfront-js-2.0"
   publish = true
 
   code = <<-JS
+    var mainHost = ${jsonencode(var.domain_name)};
+
     function handler(event) {
       var request = event.request;
+
+      if (request.headers.host.value !== mainHost) {
+        var query = request.rawQueryString();
+        var location = "https://" + mainHost + request.uri + (query ? "?" + query : "");
+        return {
+          statusCode: 301,
+          statusDescription: "Moved Permanently",
+          headers: { location: { value: location } },
+        };
+      }
+
       var uri = request.uri.replace(/\/+$/, "");
       var lastSegment = uri.slice(uri.lastIndexOf("/") + 1);
 
@@ -128,6 +141,7 @@ resource "aws_cloudfront_distribution" "site" {
   http_version        = "http2and3"
   price_class         = var.price_class
   default_root_object = "index.html"
+  aliases             = concat([var.domain_name], var.redirect_domain_names)
 
   origin {
     origin_id                = "s3"
@@ -170,8 +184,9 @@ resource "aws_cloudfront_distribution" "site" {
     }
   }
 
-  # The default *.cloudfront.net certificate. An own domain needs an ACM certificate in us-east-1.
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = var.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 }
