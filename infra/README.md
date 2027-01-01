@@ -1,7 +1,7 @@
 # Infrastructure
 
-Terraform for AWS account `117070723012`, region `eu-central-1`. Each stack is its own Terraform project
-with its own state:
+Terraform for AWS account `117070723012`, region `eu-central-1` (only the CloudFront certificate is in `us-east-1`).
+Each stack is its own Terraform project with its own state:
 
 | Stack            | What it manages                       | State key                     |
 | ---------------- | ------------------------------------- | ----------------------------- |
@@ -118,6 +118,27 @@ aws s3 sync "$OUT/_next/static" "$BUCKET/_next/static" --delete \
   --cache-control "public, max-age=31536000, immutable" --dryrun
 ```
 
+## Domain
+
+The site opens at `https://unorma.com.ua`; `www.unorma.com.ua` and the `*.cloudfront.net` address redirect there. The DNS
+is in Cloudflare and its records are added by hand, all with the proxy off ("DNS only"): ACM must see its records, and
+CloudFront already is the CDN. Cloudflare allows a CNAME at `@`; many other DNS providers do not.
+
+| Type  | Name                                                 | Target                                           |
+| ----- | ---------------------------------------------------- | ------------------------------------------------ |
+| CNAME | `@`                                                  | `terraform output -raw site_cloudfront_domain`   |
+| CNAME | `www`                                                | the same                                         |
+| CNAME | two names that start with `_`, one per domain name   | `terraform output certificate_validation_records` |
+
+Never delete the last two: ACM needs them every time it renews the certificate. The certificate is in `us-east-1`, the only
+region CloudFront accepts.
+
+Another domain name means a new certificate. `apply` then waits until its validation record is in Cloudflare: take the
+record from the ACM console in `us-east-1` while it waits.
+
+The domain must also be in the hostname list of the Turnstile widget in Cloudflare, or the site cannot check codes or send
+the lead form.
+
 ## Secrets
 
 Secrets live in Parameter Store (`eu-central-1`) and are created by hand. Terraform knows only their names: it
@@ -186,9 +207,11 @@ that is already loaded cannot be edited: you can only set its `validTo` or repla
 
 ## Destroy
 
-This deletes the site and the API with its logs. The parameters in Parameter Store stay. The
-next `apply` creates new URLs. Build the API first, as in "Daily use", then run the steps one at a time from
-`infra/app/envs/prod`.
+This deletes the site, its certificate and the API with its logs. The parameters in Parameter Store stay. The
+next `apply` creates new URLs and a new certificate: point `@` and `www` in Cloudflare at the new
+`site_cloudfront_domain`, put the new API URL in `apps/web/.env.production`, and check the validation records ("Domain").
+
+Build the API first, as in "Daily use", then run the steps one at a time from `infra/app/envs/prod`.
 
 1. Empty the site bucket: S3 does not delete a bucket with files in it.
 

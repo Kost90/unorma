@@ -14,6 +14,6 @@ output "distribution_arn" {
 }
 
 output "domain_name" {
-  description = "CloudFront domain of the site, without https://."
+  description = "The *.cloudfront.net domain of the distribution, without https://."
   value       = aws_cloudfront_distribution.site.domain_name
 }
