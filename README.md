@@ -30,7 +30,7 @@ pnpm dev-web      # web app on http://localhost:3000 (Next.js)
 ```
 
 The web app needs no setup, but checking codes in it also needs the local API. The API and the `db-*` commands need
-`DEV_DATABASE_URL` in the root `.env`, and the API also needs `TURNSTILE_SECRET_KEY`
+`DEV_DATABASE_URL` in the root `.env`, and the API also needs `TURNSTILE_SECRET_KEY` and `TELEGRAM_WEBHOOK_SECRET`
 (see [Environment variables](#environment-variables)).
 
 ## Commands
@@ -114,8 +114,9 @@ The code input on the site searches in the browser, without the API: `next build
 [.env.example](.env.example) lists every variable name the code reads, without values. Copy it to `.env`
 in the repo root (ignored by git) and fill it in. Where each app looks for it:
 
-- **API** (`pnpm dev-api`): loads the root `.env` (`--env-file-if-exists=../../.env`); needs `DEV_DATABASE_URL` and
-  `TURNSTILE_SECRET_KEY` (a test key, see `.env.example`).
+- **API** (`pnpm dev-api`): loads the root `.env` (`--env-file-if-exists=../../.env`); needs `DEV_DATABASE_URL`,
+  `TURNSTILE_SECRET_KEY` (a test key) and `TELEGRAM_WEBHOOK_SECRET` (32 to 256 random characters from `A-Z`, `a-z`, `0-9`,
+  `_` and `-`), see `.env.example`.
 - **Database** (`pnpm db-*`): the root `.env` too.
 - **Web** (Next.js): reads `.env*` only from its own folder. `apps/web/.env.development` (`pnpm dev-web`, tests) and
   `apps/web/.env.production` (`pnpm build`) are committed: everything in them ends up in the browser, so never put a

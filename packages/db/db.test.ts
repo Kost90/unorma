@@ -528,6 +528,35 @@ test("leads: needs a phone or an email", async () => {
   );
 });
 
+test("subscriptions: a Telegram chat has one row, whatever it sends and however often", async () => {
+  await accepts(async (tx) => {
+    // The largest id that Telegram may give, 52 bits.
+    const chatId = 2 ** 52 - 1;
+    const { activateTelegramSubscription, deactivateTelegramSubscription } = createQueries(tx);
+    const find = (id: number) =>
+      tx
+        .select({ channel: subscriptions.channel, status: subscriptions.status })
+        .from(subscriptions)
+        .where(eq(subscriptions.telegramChatId, id));
+    const active = [{ channel: "telegram", status: "active" }];
+
+    await deactivateTelegramSubscription(chatId);
+    assert.deepEqual(await find(chatId), []);
+
+    await activateTelegramSubscription(chatId);
+    await activateTelegramSubscription(chatId);
+    assert.deepEqual(await find(chatId), active);
+
+    await activateTelegramSubscription(chatId - 1);
+    await deactivateTelegramSubscription(chatId);
+    assert.deepEqual(await find(chatId), [{ channel: "telegram", status: "unsubscribed" }]);
+    assert.deepEqual(await find(chatId - 1), active);
+
+    await activateTelegramSubscription(chatId);
+    assert.deepEqual(await find(chatId), active);
+  });
+});
+
 test("subscriptions: one per email in any case, the address matches the channel", async () => {
   const insert = (values: typeof subscriptions.$inferInsert) => (tx: Tx) =>
     tx.insert(subscriptions).values(values);

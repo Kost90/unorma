@@ -8,6 +8,7 @@ type FetchParameters = (names: string[]) => Promise<ReadonlyMap<string, string>>
 const SecretsSchema = z.object({
   DATABASE_URL: PostgresUrl,
   TURNSTILE_SECRET_KEY: z.string().check(z.minLength(1)),
+  TELEGRAM_WEBHOOK_SECRET: z.string().check(z.regex(/^[A-Za-z0-9_-]{32,256}$/)),
 });
 
 /** Keys with another name in .env. DATABASE_URL itself is ignored, so a production URL cannot get in by mistake. */
@@ -51,5 +52,6 @@ export async function loadConfig(env: Env, fetchParameters: FetchParameters) {
     appVersion: parsed.data.APP_VERSION,
     databaseUrl: parsed.data.DATABASE_URL,
     turnstileSecretKey: parsed.data.TURNSTILE_SECRET_KEY,
+    telegramWebhookSecret: parsed.data.TELEGRAM_WEBHOOK_SECRET,
   } as const;
 }

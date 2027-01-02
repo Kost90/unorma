@@ -6,7 +6,14 @@ import pg from "pg";
 import * as z from "zod/mini";
 import type { Tx } from "./client";
 import * as schema from "./schema";
-import { kvedCodes, kvedNaceLinks, legalRuleNaceCodes, legalRules, naceCodes } from "./schema";
+import {
+  kvedCodes,
+  kvedNaceLinks,
+  legalRuleNaceCodes,
+  legalRules,
+  naceCodes,
+  subscriptions,
+} from "./schema";
 
 /** Turnstile (3 s), connecting and two queries together must stay below the 10 s timeout of the Lambda. */
 const TIMEOUT_MS = 2000;
@@ -29,6 +36,10 @@ export function createRepository(databaseUrl: string) {
     findKvedLinks: (codes: readonly string[]) => nameTimeout(queries.findKvedLinks(codes)),
     findSingleTaxRules: (day: string) => nameTimeout(queries.findSingleTaxRules(day)),
     hasKvedCodes: () => nameTimeout(queries.hasKvedCodes()),
+    activateTelegramSubscription: (chatId: number) =>
+      nameTimeout(queries.activateTelegramSubscription(chatId)),
+    deactivateTelegramSubscription: (chatId: number) =>
+      nameTimeout(queries.deactivateTelegramSubscription(chatId)),
     close: () => pool.end(),
   };
 }
@@ -51,7 +62,7 @@ const isTimeout = (err: unknown): boolean =>
   err instanceof Error && (/\btimeout\b/i.test(err.message) || isTimeout(err.cause));
 
 /** Separate from the pool, so the tests can run the queries in a transaction. */
-export function createQueries(db: Pick<Tx, "select">) {
+export function createQueries(db: Pick<Tx, "select" | "update" | "insert">) {
   return {
     async findKvedLinks(codes: readonly string[]) {
       const division = alias(naceCodes, "division");
@@ -109,6 +120,23 @@ export function createQueries(db: Pick<Tx, "select">) {
     async hasKvedCodes() {
       const rows = await db.select({ code: kvedCodes.code }).from(kvedCodes).limit(1);
       return rows.length > 0;
+    },
+
+    async activateTelegramSubscription(chatId: number) {
+      await db
+        .insert(subscriptions)
+        .values({ channel: "telegram", telegramChatId: chatId, status: "active" })
+        .onConflictDoUpdate({
+          target: subscriptions.telegramChatId,
+          set: { status: "active" },
+        });
+    },
+
+    async deactivateTelegramSubscription(chatId: number) {
+      await db
+        .update(subscriptions)
+        .set({ status: "unsubscribed" })
+        .where(eq(subscriptions.telegramChatId, chatId));
     },
   };
 }
