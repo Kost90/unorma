@@ -4,15 +4,13 @@
   gap: 10px;
 }
 
-.channel > button,
-.result > a {
-  /* They fill the row anyway. The text of the Telegram button fits in one line on a 360px screen. */
+.channel > a {
+  /* It fills the row anyway. The text of the Telegram button fits in one line on a 360px screen. */
   padding-inline: 8px;
 }
 
 /* When the text wraps, the icon must not shrink. */
-.channel > button > svg,
-.result > a > svg {
+.channel > a > svg {
   flex: none;
 }
 
@@ -80,6 +78,6 @@
   font-weight: 800;
 }
 
-.result > :is(a, button) {
+.result > button {
   margin-top: 8px;
 }

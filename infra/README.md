@@ -169,7 +169,7 @@ aws ssm describe-parameters --region eu-central-1 \
 To add a secret, create the parameter and add its name to `secret_parameters` in `envs/prod/main.tf`,
 then plan and apply. For the API to read it, also add the key to `SecretsSchema` in `apps/api/config/load-config.ts`.
 
-The API reads the keys of `SecretsSchema` (`DATABASE_URL` and `TURNSTILE_SECRET_KEY` so far) once per cold start. Create their parameters
+The API reads the keys of `SecretsSchema` (`DATABASE_URL`, `TURNSTILE_SECRET_KEY` and `TELEGRAM_WEBHOOK_SECRET` so far) once per cold start. Create their parameters
 before the deploy: if one is missing or invalid, the whole API fails to start, `/health` included, and the log
 names the key. Running instances keep the old value after a parameter changes.
 
@@ -184,6 +184,40 @@ For the next change on the same commit use `-r2`, and so on. `GET /health` shows
 
 The database URL is the pooled connection string of the Neon branch `main` (`-pooler` in the host): the Lambda
 opens many short connections.
+
+## Telegram bot
+
+Telegram sends the updates of `@unorma_bot` to `POST /telegram` only after `setWebhook`. Without it people press Start and
+nothing happens. Call it once, after the first deploy with this route, when `GET /health` shows the new version. Later
+deploys do not reset it.
+
+The secret (`/unorma/prod/telegram-webhook-secret`) is our own random string, not the token of the bot: 32 to 256 characters
+from `A-Z`, `a-z`, `0-9`, `_` and `-`. In PowerShell, from `infra/app/envs/prod`:
+
+```powershell
+$token = aws ssm get-parameter --region eu-central-1 --name /unorma/prod/telegram-bot-token --with-decryption --query Parameter.Value --output text
+$secret = aws ssm get-parameter --region eu-central-1 --name /unorma/prod/telegram-webhook-secret --with-decryption --query Parameter.Value --output text
+$body = @{
+  url             = "$(terraform output -raw api_url)telegram"
+  secret_token    = $secret
+  allowed_updates = @("message", "my_chat_member")
+  max_connections = 1
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "https://api.telegram.org/bot$token/setWebhook" -ContentType "application/json" -Body $body
+(Invoke-RestMethod "https://api.telegram.org/bot$token/getWebhookInfo").result
+Remove-Variable token, secret, body
+```
+
+The last result must show the API URL with `/telegram` and no `last_error_message`. `max_connections` is low on purpose: the
+bot shares the quota of parallel executions with the site ("Lambda concurrency").
+
+Call `setWebhook` again when:
+
+- the secret changes: first change the parameter and replace the running instances ("Secrets"). Until the call every update
+  gets 401, and Telegram repeats it;
+- the URL of the API changes.
+
+A bot has only one webhook, so use another bot for local development.
 
 ## Migrate the production database
 

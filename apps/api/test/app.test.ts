@@ -15,6 +15,7 @@ const config = {
   appVersion: "test",
   databaseUrl: "postgresql://localhost/test",
   turnstileSecretKey: "secret-key",
+  telegramWebhookSecret: "webhook-secret",
 };
 
 const { rules } = LegalRules.parse(rulesJson);
@@ -35,10 +36,12 @@ const createTestApp = (repository: Partial<Repository> = {}) =>
     hasKvedCodes: async () => true,
     findKvedLinks: async () => [link],
     findSingleTaxRules: async () => rules,
+    activateTelegramSubscription: async () => {},
+    deactivateTelegramSubscription: async () => {},
     ...repository,
   }));
 
-/** A valid body for every POST route. */
+/** A valid body for every POST route but the Telegram webhook: it has no daily limit and never answers 400. */
 const BODIES: Readonly<Record<string, unknown>> = {
   [API_ROUTES.mapping]: { kvedCodes: ["62.01"] },
   [API_ROUTES.check]: {
@@ -48,16 +51,22 @@ const BODIES: Readonly<Record<string, unknown>> = {
   },
   [API_ROUTES.suggest]: { kvedCode: "62.01" },
   [API_ROUTES.leads]: { name: "Тест", email: "test@example.com", consent: true },
-  [API_ROUTES.subscriptions]: { channel: "telegram" },
+  [API_ROUTES.emailSubscriptions]: { email: "test@example.com" },
 };
 const dailyLimit = (path: string) => (path === API_ROUTES.mapping ? 30 : 3);
 const BOT_CHECKED: readonly string[] = [API_ROUTES.mapping, API_ROUTES.suggest, API_ROUTES.leads];
 
 type App = ReturnType<typeof createApp>;
 
-function post(app: App, path: string, body: unknown, token?: string) {
+function post(
+  app: App,
+  path: string,
+  body: unknown,
+  token?: string,
+  tokenHeader = TURNSTILE_HEADER,
+) {
   const headers = new Headers({ "content-type": "application/json" });
-  if (token !== undefined) headers.set(TURNSTILE_HEADER, token);
+  if (token !== undefined) headers.set(tokenHeader, token);
   const requestContext = {
     accountId: "",
     apiId: "",
@@ -80,7 +89,8 @@ mock.method(console, "info", () => {});
 
 test("every POST route is covered by the tests below", () => {
   const paths = createTestApp().routes.flatMap((r) => (r.method === "POST" ? r.path : []));
-  assert.deepEqual([...new Set(paths)].sort(), Object.keys(BODIES).sort());
+  const covered = [...Object.keys(BODIES), API_ROUTES.telegram];
+  assert.deepEqual([...new Set(paths)].sort(), covered.sort());
 });
 
 test("every POST route has a daily limit: 30 requests for the mapping, 3 for the others", async (t) => {
@@ -115,6 +125,14 @@ test("only the routes with the bot check need a token, and a rejected token coun
   }
   for (let i = 0; i < 2; i++) await post(app, API_ROUTES.leads, BODIES[API_ROUTES.leads]);
   assert.equal((await post(app, API_ROUTES.leads, BODIES[API_ROUTES.leads])).status, 429);
+});
+
+test("telegram: any number of updates, and an unknown one gets 200, or Telegram would send it again", async () => {
+  const app = createTestApp();
+  const send = (secret: string) =>
+    post(app, API_ROUTES.telegram, { message: {} }, secret, "X-Telegram-Bot-Api-Secret-Token");
+  for (let i = 0; i < 50; i++) assert.equal((await send(config.telegramWebhookSecret)).status, 200);
+  assert.equal((await send("wrong")).status, 401);
 });
 
 test("a body that is too large is rejected before the validation", async () => {
@@ -167,6 +185,22 @@ test("mapping: data that is not loaded is an error, an unknown code is not", asy
   const response = await send({ findKvedLinks });
   assert.equal(response.status, 200);
   assert.equal(MappingResponse.parse(await response.json()).items[0]?.kind, "not-found");
+});
+
+test("a request that a limit rejects is logged with the path of its route", async (t) => {
+  const info = t.mock.method(console, "info", () => {});
+  const app = createTestApp();
+  await post(app, API_ROUTES.mapping, "x".repeat(33 * 1024));
+  for (let i = 0; i < 4; i++) await post(app, API_ROUTES.leads, BODIES[API_ROUTES.leads]);
+  const logged = info.mock.calls.map((call) => {
+    const { path, status } = JSON.parse(String(call.arguments));
+    return [path, status];
+  });
+  assert.deepEqual(logged, [
+    [API_ROUTES.mapping, 413],
+    ...Array.from({ length: 3 }, () => [API_ROUTES.leads, 403]),
+    [API_ROUTES.leads, 429],
+  ]);
 });
 
 test("an unknown URL is not logged", async (t) => {
