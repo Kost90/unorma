@@ -4,7 +4,8 @@ export const API_ROUTES = {
   check: "/check",
   suggest: "/suggest",
   leads: "/leads",
-  subscriptions: "/subscriptions",
+  emailSubscriptions: "/email-subscriptions",
+  telegram: "/telegram",
 } as const;
 
 export type ApiRoute = (typeof API_ROUTES)[keyof typeof API_ROUTES];
@@ -50,7 +51,7 @@ export const ACTION_PLAN_STAGES = [1, 2, 3] as const;
 
 export const SUBSCRIPTION_CHANNELS = ["email", "telegram"] as const;
 
-/** "pending": the subscriber has not confirmed yet (for Telegram, has not opened the bot). */
+/** "pending": the email is not confirmed yet. A Telegram subscription is active from the start. */
 export const SUBSCRIPTION_STATUSES = ["pending", "active", "unsubscribed"] as const;
 
 export const API_ERROR_CODES = {

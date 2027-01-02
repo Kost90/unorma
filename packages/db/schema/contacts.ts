@@ -21,11 +21,9 @@ export const leads = pgTable(
 export const subscriptions = pgTable(
   "subscriptions",
   {
-    /** Also the start parameter in the deep link to the Telegram bot. */
     id: uuid("id").primaryKey().defaultRandom(),
     channel: text("channel", { enum: SUBSCRIPTION_CHANNELS }).notNull(),
     email: text("email"),
-    /** Known only after the person opens the bot. */
     telegramChatId: bigint("telegram_chat_id", { mode: "number" }).unique(
       "subscriptions_telegram_chat_id_key",
     ),
