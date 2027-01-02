@@ -5,7 +5,7 @@ import styles from "./channel.module.css";
 export function TelegramSubscribe() {
   return (
     <div className={styles["channel"]}>
-      <ButtonLink href="https://t.me/dev_bot_legal_bot?start=site" target="_blank" rel="noreferrer">
+      <ButtonLink href="https://t.me/unorma_bot?start=site" target="_blank" rel="noreferrer">
         <TelegramIcon />
         Підписатися в Telegram
       </ButtonLink>
